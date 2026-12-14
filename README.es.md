@@ -2,13 +2,24 @@
 
 # DisplayKit · 0.3.1 beta
 
-[English](README.md) · **Español**
+[![macOS](https://github.com/antoniocab/DisplayKit/actions/workflows/macOS.yml/badge.svg)](https://github.com/antoniocab/DisplayKit/actions/workflows/macOS.yml) [![MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+[English](README.md) · [Español](README.es.md) · [Cómo contribuir](CONTRIBUTING.md#contribuir-a-displaykit) · [Comunicar un problema](https://github.com/antoniocab/DisplayKit/issues/new/choose)
 
 DisplayKit usa el primer idioma compatible de macOS. En **Idioma** puedes elegir **Español**, **English** o **Usar idioma del sistema**. El cambio se ve al volver a abrir el menú. Si el sistema no tiene ninguno de los dos idiomas, se utiliza el inglés.
 
 Utilidad de barra de menús para macOS. Guarda un EDID y un modo de vídeo por monitor externo y vuelve a aplicarlos al iniciar sesión o conectar una pantalla. El proceso de ajuste termina al finalizar y macOS espera la siguiente conexión.
 
 **Experimental.** Pensada para Apple Silicon. El proyecto compila para macOS 15 o posterior. El EDID virtual y las pantallas virtuales usan API privadas que pueden cambiar. La app se firma localmente y no está notarizada.
+
+## Obtener el código
+
+Clona el repositorio y entra en la carpeta del proyecto.
+
+```sh
+git clone https://github.com/antoniocab/DisplayKit.git
+cd DisplayKit
+```
 
 ## Compilar
 

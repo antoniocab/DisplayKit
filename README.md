@@ -2,11 +2,22 @@
 
 # DisplayKit · 0.3.1 beta
 
-**English** · [Español](README.es.md)
+[![macOS](https://github.com/antoniocab/DisplayKit/actions/workflows/macOS.yml/badge.svg)](https://github.com/antoniocab/DisplayKit/actions/workflows/macOS.yml) [![MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+[English](README.md) · [Español](README.es.md) · [Contributing](CONTRIBUTING.md) · [Report an issue](https://github.com/antoniocab/DisplayKit/issues/new/choose)
 
 DisplayKit is a macOS menu bar utility that remembers a custom EDID and video mode for each external display. It can apply those settings at login and when a display connects. The helper exits after checking your displays. macOS listens for the next connection.
 
 **Experimental.** Designed for Apple silicon and built for macOS 15 or later. EDID overrides and virtual displays rely on private APIs that may change. Local builds are ad hoc signed and are not notarized.
+
+## Get the source
+
+Clone the repository and enter the project folder.
+
+```sh
+git clone https://github.com/antoniocab/DisplayKit.git
+cd DisplayKit
+```
 
 ## Build and launch
 
