@@ -2,14 +2,25 @@
 
 #import "Profiles.h"
 
-// Retain the original label to keep existing launchd registrations working.
-static NSString *const jobLabel=@"local.lgoled.DisplayKit.auto";
-static NSString *jobPath(void){
- return [NSHomeDirectory() stringByAppendingPathComponent:@"Library/LaunchAgents/local.lgoled.DisplayKit.auto.plist"];
+static NSString *const jobLabel=@"local.antoniocab.DisplayKit.auto";
+static NSString *const legacyJobLabel=@"local.lgoled.DisplayKit.auto";
+static NSString *launchAgentsDir(void){
+#ifdef DISPLAYKIT_TESTS
+ return [NSProcessInfo.processInfo.arguments[1] stringByAppendingPathComponent:@"LaunchAgents"];
+#else
+ return [NSHomeDirectory() stringByAppendingPathComponent:@"Library/LaunchAgents"];
+#endif
 }
-static BOOL jobEnabled(void){
- return [[[NSDictionary dictionaryWithContentsOfFile:jobPath()] objectForKey:@"Label"] isEqual:jobLabel];
+static NSString *jobPathForLabel(NSString *label){
+ return [launchAgentsDir() stringByAppendingPathComponent:[label stringByAppendingPathExtension:@"plist"]];
 }
+static NSString *jobPath(void){return jobPathForLabel(jobLabel);}
+static NSString *legacyJobPath(void){return jobPathForLabel(legacyJobLabel);}
+static BOOL plistMatchesLabel(NSString *path,NSString *label){
+ return [[[NSDictionary dictionaryWithContentsOfFile:path] objectForKey:@"Label"] isEqual:label];
+}
+static BOOL jobEnabled(void){return plistMatchesLabel(jobPath(),jobLabel);}
+static BOOL legacyJobEnabled(void){return plistMatchesLabel(legacyJobPath(),legacyJobLabel);}
 static NSDictionary *jobDefinition(NSString *exe){
  NSDictionary *match=@{@"IOProviderClass":@"DCPAVServiceProxy",
    @"IOPropertyMatch":@{@"Location":@"External"},@"IOMatchLaunchStream":@YES};
@@ -17,36 +28,63 @@ static NSDictionary *jobDefinition(NSString *exe){
    @"RunAtLoad":@YES,@"LimitLoadToSessionType":@"Aqua",@"ThrottleInterval":@5,
    @"LaunchEvents":@{@"com.apple.iokit.matching":@{@"displaykit.external":match}}};
 }
-static int launchJob(BOOL enable){
+#ifndef runLaunchctl
+static int runLaunchctl(NSArray<NSString *> *arguments,BOOL quiet){
  NSTask *task=[NSTask new];
  task.executableURL=[NSURL fileURLWithPath:@"/bin/launchctl"];
- NSString *domain=fmt(@"gui/%u",getuid());
- task.arguments=enable?@[@"bootstrap",domain,jobPath()]:@[@"bootout",fmt(@"%@/%@",domain,jobLabel)];
+ task.arguments=arguments;
+ if(quiet){
+  task.standardOutput=NSFileHandle.fileHandleWithNullDevice;
+  task.standardError=NSFileHandle.fileHandleWithNullDevice;
+ }
  NSError *err=nil;
  if(![task launchAndReturnError:&err])return -1;
  [task waitUntilExit];return task.terminationStatus;
 }
-static BOOL jobLoaded(void){
- NSTask *task=[NSTask new];
- task.executableURL=[NSURL fileURLWithPath:@"/bin/launchctl"];
- task.arguments=@[@"print",fmt(@"gui/%u/%@",getuid(),jobLabel)];
- task.standardOutput=NSFileHandle.fileHandleWithNullDevice;
- task.standardError=NSFileHandle.fileHandleWithNullDevice;
- if(![task launchAndReturnError:nil])return NO;
- [task waitUntilExit];return task.terminationStatus==0;
+#endif
+static int bootoutLabel(NSString *label,BOOL quiet){
+ return runLaunchctl(@[@"bootout",fmt(@"gui/%u/%@",getuid(),label)],quiet);
+}
+static int launchJob(BOOL enable){
+ NSString *domain=fmt(@"gui/%u",getuid());
+ return enable?runLaunchctl(@[@"bootstrap",domain,jobPath()],NO):bootoutLabel(jobLabel,NO);
+}
+static BOOL jobLoadedForLabel(NSString *label){
+ return runLaunchctl(@[@"print",fmt(@"gui/%u/%@",getuid(),label)],YES)==0;
+}
+static BOOL jobLoaded(void){return jobLoadedForLabel(jobLabel);}
+static BOOL legacyJobPresent(void){
+ return [NSFileManager.defaultManager attributesOfItemAtPath:legacyJobPath() error:nil]!=nil||jobLoadedForLabel(legacyJobLabel);
+}
+static NSString *cleanupLegacyJob(void){
+ NSFileManager *fm=NSFileManager.defaultManager;
+ NSString *path=legacyJobPath();
+ BOOL exists=[fm attributesOfItemAtPath:path error:nil]!=nil;
+ if(!exists&&!jobLoadedForLabel(legacyJobLabel))return nil;
+ // Unload the legacy LaunchAgent before deleting its plist; ignore errors if not loaded.
+ bootoutLabel(legacyJobLabel,YES);
+ if(exists){
+  NSError *err=nil;
+  if(![fm removeItemAtPath:path error:&err])return err.localizedDescription;
+ }
+ return nil;
 }
 static NSString *configureJob(BOOL enable){
  NSFileManager *fm=NSFileManager.defaultManager;
  NSString *path=jobPath();
  if([fm fileExistsAtPath:path]&&!jobEnabled())return L(@"The registration file belongs to another service.");
  if(!enable){
-  if(!jobEnabled())return nil;
+  NSString *legacyError=cleanupLegacyJob();
+  if(!jobEnabled())return legacyError;
   NSError *err=nil;
   if(![fm removeItemAtPath:path error:&err])return err.localizedDescription;
   int rc=launchJob(NO);
-  return rc&&rc!=3&&rc!=113?fmt(L(@"Registration removed. Log out to finish unloading the service (%d)."),rc):nil;
+  if(rc&&rc!=3&&rc!=113)return fmt(L(@"Registration removed. Log out to finish unloading the service (%d)."),rc);
+  return legacyError;
  }
  if(!rules().count)return L(@"Save a display mode and its EDID first.");
+ NSString *legacyError=cleanupLegacyJob();
+ if(legacyError)return legacyError;
  if(jobEnabled()&&jobLoaded()){
   if([jobDefinition(NSBundle.mainBundle.executablePath) isEqual:[NSDictionary dictionaryWithContentsOfFile:path]])return nil;
   if(launchJob(NO))return L(@"Could not update the trigger path.");
@@ -59,6 +97,10 @@ static NSString *configureJob(BOOL enable){
  int rc=launchJob(YES);
  if(!jobLoaded())return fmt(L(@"Registration saved for your next login. macOS could not load it now (%d)."),rc);
  return nil;
+}
+static NSString *disableUnusedJob(void){
+ if(rules().count||(!jobEnabled()&&!legacyJobPresent()))return nil;
+ return configureJob(NO);
 }
 static Display findDisplay(NSData *p){
  Display found=0;
@@ -156,7 +198,7 @@ static int applyProfiles(BOOL background){
  }
  for(int step=0;step<18;step++){@autoreleasepool{
   [NSThread sleepForTimeInterval:step==0?1.5:.75];
-  if(background&&!jobEnabled())return 0;
+  if(background&&!jobEnabled()&&!legacyJobEnabled())return 0;
   NSDictionary *latest=rules();
   BOOL pending=NO;
   for(Attempt *a in attempts){

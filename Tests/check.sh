@@ -5,6 +5,7 @@ app=build/DisplayKit.app
 exe="$app/Contents/MacOS/DisplayKit"
 codesign --verify --strict "$app"
 plutil -lint "$app/Contents/Info.plist"
+test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Contents/Info.plist")" = "local.antoniocab.DisplayKit"
 cmp LICENSE "$app/Contents/Resources/LICENSE.txt"
 tmp=$(mktemp -d build/tests.XXXXXX)
 trap 'rm -rf "$tmp"' EXIT

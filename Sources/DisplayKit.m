@@ -56,8 +56,11 @@ static NSString *tested(Display d){return fmt(@"tested.%@",key(d));}
   [NSWorkspace.sharedWorkspace.notificationCenter addObserver:self selector:@selector(wake:) name:n object:nil];
  InstallApplicationEventHandler(hotkey,1,((EventTypeSpec[]){{kEventClassKeyboard,kEventHotKeyPressed}}),NULL,NULL);
  [self registerKeys];
- if(jobEnabled()&&rules().count){
+ if((jobEnabled()||legacyJobEnabled())&&rules().count){
   NSString *error=configureJob(YES);
+  if(error)notice(error);
+ }else if(!rules().count&&[NSFileManager.defaultManager attributesOfItemAtPath:legacyJobPath() error:nil]!=nil){
+  NSString *error=cleanupLegacyJob();
   if(error)notice(error);
  }
  [self refresh:nil];
@@ -121,10 +124,8 @@ static NSString *tested(Display d){return fmt(@"tested.%@",key(d));}
 -(BOOL)removeRule:(NSString *)identifier{
  if(!identifier)return YES;
  if(!storeRule(identifier,nil)){notice(L(@"Could not update the local profile."));return NO;}
- if(!rules().count&&jobEnabled()){
-  NSString *error=configureJob(NO);
-  if(error)notice(error);
- }
+ NSString *error=disableUnusedJob();
+ if(error)notice(error);
  return YES;
 }
 -(BOOL)clearRule:(Display)d{

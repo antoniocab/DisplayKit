@@ -30,6 +30,32 @@ static int fakeSet(Display d,id mode){
 #define CGDisplayIsInMirrorSet(d) mirrored
 #define IOAVServiceSetVirtualEDIDMode fakeOverride
 #define CGDisplaySetDisplayMode(d,m,c) fakeSet(d,m)
+static NSMutableArray<NSArray<NSString *> *> *launchctlCalls;
+static NSMutableSet<NSString *> *loadedJobs;
+static int fakeBootoutStatus;
+static int fakeLaunchctl(NSArray<NSString *> *arguments,BOOL quiet){
+ [launchctlCalls addObject:arguments];
+ NSString *cmd=arguments.firstObject;
+ if([cmd isEqual:@"print"]){
+  NSString *label=[arguments[1] lastPathComponent];
+  return [loadedJobs containsObject:label]?0:113;
+ }
+ if([cmd isEqual:@"bootstrap"]){
+  NSString *label=[[arguments[2] lastPathComponent] stringByDeletingPathExtension];
+  [loadedJobs addObject:label];
+  return 0;
+ }
+ if([cmd isEqual:@"bootout"]){
+  NSString *label=[arguments[1] lastPathComponent];
+  if([loadedJobs containsObject:label]){
+   [loadedJobs removeObject:label];
+   return 0;
+  }
+  return fakeBootoutStatus;
+ }
+ return 0;
+}
+#define runLaunchctl fakeLaunchctl
 #import "../Sources/Auto.h"
 
 static NSData *sample(unsigned char serial){
@@ -84,8 +110,61 @@ int main(void){@autoreleasepool{
  [bad timeout];assert(bad.failed&&writes==1&&changes==2);
  [connected removeAllObjects];assert(findDisplay(x)==0);
  NSDictionary *job=jobDefinition(@"/test");
+ assert([jobLabel isEqual:@"local.antoniocab.DisplayKit.auto"]);
+ assert([legacyJobLabel isEqual:@"local.lgoled.DisplayKit.auto"]);
+ assert([job[@"Label"] isEqual:jobLabel]);
+ assert([jobPath().lastPathComponent isEqual:@"local.antoniocab.DisplayKit.auto.plist"]);
+ assert([legacyJobPath().lastPathComponent isEqual:@"local.lgoled.DisplayKit.auto.plist"]);
  assert([job[@"RunAtLoad"] boolValue]&&!job[@"KeepAlive"]);
  assert([[job[@"ProgramArguments"] lastObject] isEqual:@"--trigger"]);
  assert([job[@"LaunchEvents"][@"com.apple.iokit.matching"][@"displaykit.external"][@"IOPropertyMatch"][@"Location"] isEqual:@"External"]);
+
+ NSFileManager *fm=NSFileManager.defaultManager;
+ launchctlCalls=[NSMutableArray array];loadedJobs=[NSMutableSet set];fakeBootoutStatus=3;
+ assert([fm createDirectoryAtPath:launchAgentsDir() withIntermediateDirectories:YES attributes:nil error:nil]);
+ NSDictionary *legacyPlist=@{@"Label":legacyJobLabel,@"ProgramArguments":@[@"/old/DisplayKit",@"--trigger"]};
+ NSString *domain=fmt(@"gui/%u",getuid());
+ NSString *legacyTarget=fmt(@"%@/%@",domain,legacyJobLabel);
+
+ assert(storeRule(identity(x),attempt(x,high).rule));
+ assert([legacyPlist writeToFile:legacyJobPath() atomically:YES]);
+ [loadedJobs addObject:legacyJobLabel];
+ assert(!configureJob(YES));
+ assert(![fm fileExistsAtPath:legacyJobPath()]);
+ assert(![loadedJobs containsObject:legacyJobLabel]);
+ assert([launchctlCalls containsObject:(@[@"bootout",legacyTarget])]);
+ assert(jobEnabled()&&jobLoaded());
+ assert([[NSDictionary dictionaryWithContentsOfFile:jobPath()][@"Label"] isEqual:jobLabel]);
+
+ [launchctlCalls removeAllObjects];
+ assert([legacyPlist writeToFile:legacyJobPath() atomically:YES]);
+ assert(!configureJob(NO));
+ assert(![fm fileExistsAtPath:legacyJobPath()]&&![fm fileExistsAtPath:jobPath()]);
+ assert(![loadedJobs containsObject:jobLabel]);
+ assert([launchctlCalls containsObject:(@[@"bootout",legacyTarget])]);
+
+ [launchctlCalls removeAllObjects];
+ fakeBootoutStatus=113;
+ assert([legacyPlist writeToFile:legacyJobPath() atomically:YES]);
+ assert(!configureJob(NO));
+ assert(![fm fileExistsAtPath:legacyJobPath()]);
+ assert([launchctlCalls containsObject:(@[@"bootout",legacyTarget])]);
+
+ [launchctlCalls removeAllObjects];
+ assert(storeRule(identity(y),attempt(y,scaled).rule));
+ assert([legacyPlist writeToFile:legacyJobPath() atomically:YES]);
+ [loadedJobs addObject:legacyJobLabel];
+ assert(storeRule(identity(x),nil)&&!disableUnusedJob());
+ assert([fm fileExistsAtPath:legacyJobPath()]&&[loadedJobs containsObject:legacyJobLabel]);
+ assert(storeRule(identity(y),nil)&&!disableUnusedJob());
+ assert(![fm fileExistsAtPath:legacyJobPath()]&&![loadedJobs containsObject:legacyJobLabel]);
+
+ assert(storeRule(identity(x),attempt(x,high).rule));
+ assert(!configureJob(YES));
+ assert([legacyPlist writeToFile:legacyJobPath() atomically:YES]);
+ assert(storeRule(identity(x),nil)&&!disableUnusedJob());
+ assert(![fm fileExistsAtPath:legacyJobPath()]&&![fm fileExistsAtPath:jobPath()]);
+ assert(!jobEnabled()&&!jobLoaded());
+
  puts("Profile and trigger tests passed");
 }return 0;}

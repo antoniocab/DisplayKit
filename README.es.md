@@ -48,7 +48,7 @@ Cuando la automatización ya está activa, los perfiles nuevos se incorporan al 
 
 - Se comparan fabricante, producto y serie del EDID. Una identidad ambigua o una pantalla en duplicación se omiten. Dos unidades con la misma identidad EDID no admiten perfiles independientes.
 - Se guarda el tamaño lógico, el tamaño del búfer y la frecuencia. El modo debe figurar en la lista de macOS tras aplicar el EDID. Se admite una diferencia inferior a 0,02 Hz por redondeo. La utilidad no genera frecuencias ni fuerza una señal que macOS no enumere.
-- El agente de usuario se registra en `~/Library/LaunchAgents/local.lgoled.DisplayKit.auto.plist`. Se mantiene el identificador original por compatibilidad. Un evento externo de IOKit inicia una comprobación de todos los perfiles guardados. Si un adaptador no vuelve a publicar el servicio al reconectar el HDMI, puede faltar el evento. Despertar del reposo tampoco garantiza una reconexión.
+- El agente de usuario se registra en `~/Library/LaunchAgents/local.antoniocab.DisplayKit.auto.plist`. Un evento externo de IOKit inicia una comprobación de todos los perfiles guardados. Si un adaptador no vuelve a publicar el servicio al reconectar el HDMI, puede faltar el evento. Despertar del reposo tampoco garantiza una reconexión.
 - El menú muestra la última comprobación. El agente intenta revertir los cambios si no puede confirmar el modo. Una lectura correcta de macOS no garantiza una imagen visible.
 - El flujo original se probó en un Mac M4 con un LG UltraGear a 2560 × 1440 y 144 Hz. Las pruebas de varios perfiles de la versión 0.3 son simuladas. Se agradecen informes con otras configuraciones.
 

@@ -25,7 +25,9 @@ if [[ "${1:-}" == --public ]]; then
  exit 0
 fi
 if [[ -e "$dest" ]]; then
- [[ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$dest/Contents/Info.plist")" == local.lgoled.DisplayKit ]] || exit 1
+ # Accept the legacy bundle identifier when replacing an existing local build.
+ bundle_id=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$dest/Contents/Info.plist")
+ [[ "$bundle_id" == local.antoniocab.DisplayKit || "$bundle_id" == local.lgoled.DisplayKit ]] || exit 1
  mv "$dest" "$stage/previous"
 fi
 mv "$stage/DisplayKit.app" "$dest"

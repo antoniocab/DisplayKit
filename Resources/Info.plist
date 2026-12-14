@@ -9,7 +9,7 @@
 	<key>CFBundleIconFile</key>
 	<string>DisplayKit.icns</string>
 	<key>CFBundleIdentifier</key>
-	<string>local.lgoled.DisplayKit</string>
+	<string>local.antoniocab.DisplayKit</string>
 	<key>CFBundleName</key>
 	<string>DisplayKit</string>
 	<key>CFBundlePackageType</key>

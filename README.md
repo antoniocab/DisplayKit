@@ -48,7 +48,7 @@ With automation enabled, new profiles take effect on the next event. The separat
 
 - DisplayKit checks EDID vendor, product and serial number. It skips ambiguous matches and mirrored displays. Two displays reporting the same identity cannot have separate profiles.
 - Profiles store logical size, pixel dimensions and refresh rate. The mode must be available in macOS after applying the EDID. A difference of less than 0.02 Hz is allowed for rounding.
-- The user agent is registered at `~/Library/LaunchAgents/local.lgoled.DisplayKit.auto.plist`. An external IOKit event starts a check of all saved profiles. Some adapters keep their service active when HDMI is unplugged, so reconnecting or waking the Mac may not trigger a check.
+- The user agent is registered at `~/Library/LaunchAgents/local.antoniocab.DisplayKit.auto.plist`. An external IOKit event starts a check of all saved profiles. Some adapters keep their service active when HDMI is unplugged, so reconnecting or waking the Mac may not trigger a check.
 - The menu shows the latest result. If the helper cannot confirm the mode, it attempts to roll back its changes. A successful macOS reading does not guarantee a visible picture.
 - The original workflow was tested with an M4 Mac and an LG UltraGear at 2560 × 1440 and 144 Hz. Multi-profile tests use simulated displays. Reports from other setups are welcome.
 
