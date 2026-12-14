@@ -14,6 +14,7 @@ mkdir -p "$app/MacOS" "$app/Resources"
 clang -fobjc-arc -Wall -mmacosx-version-min=15.0 -framework Cocoa -framework IOKit -framework ServiceManagement -framework Carbon -framework ScreenCaptureKit -framework AVFoundation -framework CoreMedia -framework QuartzCore Sources/DisplayKit.m -o "$app/MacOS/DisplayKit"
 cp Resources/Info.plist "$app/"
 cp LICENSE "$app/Resources/LICENSE.txt"
+cp -R Resources/en.lproj Resources/es.lproj "$app/Resources/"
 if [[ -f Resources/DisplayKit.icns ]]; then cp Resources/DisplayKit.icns "$app/Resources/"; fi
 codesign --force --sign - "$stage/DisplayKit.app"
 codesign --verify --strict "$stage/DisplayKit.app"

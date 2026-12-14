@@ -38,26 +38,26 @@ static BOOL jobLoaded(void){
 static NSString *configureJob(BOOL enable){
  NSFileManager *fm=NSFileManager.defaultManager;
  NSString *path=jobPath();
- if([fm fileExistsAtPath:path]&&!jobEnabled())return @"El archivo de registro pertenece a otro servicio.";
+ if([fm fileExistsAtPath:path]&&!jobEnabled())return L(@"The registration file belongs to another service.");
  if(!enable){
   if(!jobEnabled())return nil;
   NSError *err=nil;
   if(![fm removeItemAtPath:path error:&err])return err.localizedDescription;
   int rc=launchJob(NO);
-  return rc&&rc!=3&&rc!=113?fmt(@"Registro eliminado. Cierra sesión para terminar de descargar el servicio (%d).",rc):nil;
+  return rc&&rc!=3&&rc!=113?fmt(L(@"Registration removed. Log out to finish unloading the service (%d)."),rc):nil;
  }
- if(!rules().count)return @"Guarda primero un modo con su EDID.";
+ if(!rules().count)return L(@"Save a display mode and its EDID first.");
  if(jobEnabled()&&jobLoaded()){
   if([jobDefinition(NSBundle.mainBundle.executablePath) isEqual:[NSDictionary dictionaryWithContentsOfFile:path]])return nil;
-  if(launchJob(NO))return @"No se pudo actualizar la ruta del disparador.";
+  if(launchJob(NO))return L(@"Could not update the trigger path.");
  }
  if(![fm fileExistsAtPath:path.stringByDeletingLastPathComponent]&&
     ![fm createDirectoryAtPath:path.stringByDeletingLastPathComponent withIntermediateDirectories:YES attributes:nil error:nil])
-  return @"No se pudo crear la carpeta de agentes.";
+  return L(@"Could not create the LaunchAgents folder.");
  NSDictionary *job=jobDefinition(NSBundle.mainBundle.executablePath);
- if(![job isEqual:[NSDictionary dictionaryWithContentsOfFile:path]]&&![job writeToFile:path atomically:NO])return @"No se pudo guardar el disparador.";
+ if(![job isEqual:[NSDictionary dictionaryWithContentsOfFile:path]]&&![job writeToFile:path atomically:NO])return L(@"Could not save the trigger.");
  int rc=launchJob(YES);
- if(!jobLoaded())return fmt(@"Registro guardado para el próximo inicio de sesión. macOS no lo cargó ahora (%d).",rc);
+ if(!jobLoaded())return fmt(L(@"Registration saved for your next login. macOS could not load it now (%d)."),rc);
  return nil;
 }
 static Display findDisplay(NSData *p){
@@ -70,7 +70,19 @@ static Display findDisplay(NSData *p){
  }
  return found;
 }
-static void reportJob(NSString *message){
+// Keep status keys so a previous run can be read in the newly selected language.
+static NSString *triggerSummary(NSArray *entries){
+ NSMutableArray *messages=[NSMutableArray array];
+ for(NSDictionary *entry in entries){
+  NSString *text=entry[@"mode"]?:L(entry[@"reason"]?:@"");
+  if(entry[@"error"])text=fmt(L(@"EDID error 0x%x"),[entry[@"error"] unsignedIntValue]);
+  [messages addObject:entry[@"name"]?fmt(@"%@ · %@",entry[@"name"],text):text];
+ }
+ return [messages componentsJoinedByString:@"  /  "];
+}
+static void reportJob(NSArray *entries){
+ NSString *message=triggerSummary(entries);
+ [prefs setObject:entries forKey:@"lastTriggerEntries"];
  fprintf(stderr,"%s\n",message.UTF8String);
  [prefs setObject:message forKey:@"lastTrigger"];
  [prefs setObject:NSDate.date forKey:@"lastTriggerDate"];
@@ -83,11 +95,12 @@ static void reportJob(NSString *message){
 @property(strong) id oldMode;
 @property BOOL wrote,changed,seen,done,failed;
 @property int settle;
-@property(copy) NSString *status;
+@property(copy) NSDictionary *status;
 @end
 @implementation Attempt
--(void)finish:(NSString *)status failed:(BOOL)failed{
- self.status=fmt(@"%@ · %@",self.rule[@"name"],status);
+-(void)finish:(NSDictionary *)status failed:(BOOL)failed{
+ NSMutableDictionary *entry=[status mutableCopy];
+ entry[@"name"]=self.rule[@"name"];self.status=entry;
  self.done=YES;self.failed=failed;
 }
 -(void)tick:(int)step{
@@ -97,7 +110,7 @@ static void reportJob(NSString *message){
  Display d=findDisplay(data);
  if(!d)return;
  self.seen=YES;
- if(CGDisplayIsInMirrorSet(d)){[self finish:@"En duplicación · omitida" failed:NO];return;}
+ if(CGDisplayIsInMirrorSet(d)){[self finish:@{@"reason":@"Mirrored · skipped"} failed:NO];return;}
  if(step<self.settle)return;
  NSArray *dev=device(d,data);
  id active=current(d);
@@ -105,10 +118,10 @@ static void reportJob(NSString *message){
  if(!self.wrote&&!self.changed&&![data isEqual:dev[1]]){
   if(step>=14)return;
   IOReturn result=IOAVServiceSetVirtualEDIDMode((__bridge CFTypeRef)dev[0],1,(__bridge CFDataRef)data);
-  if(result){[self finish:fmt(@"Error de EDID 0x%x",result) failed:YES];return;}
+  if(result){[self finish:@{@"error":@(result)} failed:YES];return;}
   self.wrote=YES;self.settle=step+3;return;
  }
- if(sameMode(requested,modeInfo(active))){[self finish:label(active) failed:NO];return;}
+ if(sameMode(requested,modeInfo(active))){[self finish:@{@"mode":label(active)} failed:NO];return;}
  if(self.changed||step>=16)return;
  id best=nil;double distance=INFINITY;
  for(id m in modes(d)){
@@ -123,7 +136,7 @@ static void reportJob(NSString *message){
 }
 -(void)timeout{
  if(self.done)return;
- if(!self.seen){[self finish:@"Ausente o ambigua" failed:NO];return;}
+ if(!self.seen){[self finish:@{@"reason":@"Disconnected or ambiguous"} failed:NO];return;}
  NSData *data=self.rule[@"edid"];
  Display d=findDisplay(data);
  NSArray *dev=device(d,data);
@@ -131,12 +144,12 @@ static void reportJob(NSString *message){
   if(self.changed&&self.oldMode)CGDisplaySetDisplayMode(d,MODE(self.oldMode),NULL);
   if(self.wrote)IOAVServiceSetVirtualEDIDMode((__bridge CFTypeRef)dev[0],0,NULL);
  }
- [self finish:@"Modo sin confirmar · revisa la conexión" failed:YES];
+ [self finish:@{@"reason":@"Mode not confirmed · check the connection"} failed:YES];
 }
 @end
 static int applyProfiles(BOOL background){
  NSDictionary *all=rules();
- if(!all.count){reportJob(@"Sin perfiles configurados");return 0;}
+ if(!all.count){reportJob(@[@{@"reason":@"No profiles configured"}]);return 0;}
  NSMutableArray<Attempt *> *attempts=[NSMutableArray array];
  for(NSString *k in all){
   Attempt *a=[Attempt new];a.identifier=k;a.rule=all[k];[attempts addObject:a];
@@ -147,7 +160,7 @@ static int applyProfiles(BOOL background){
   NSDictionary *latest=rules();
   BOOL pending=NO;
   for(Attempt *a in attempts){
-   if(![latest[a.identifier] isEqual:a.rule]){[a finish:@"Perfil modificado · omitido" failed:NO];continue;}
+   if(![latest[a.identifier] isEqual:a.rule]){[a finish:@{@"reason":@"Profile changed · skipped"} failed:NO];continue;}
    [a tick:step];
    if(!a.done&&(a.seen||step<5))pending=YES;
   }
@@ -159,7 +172,7 @@ static int applyProfiles(BOOL background){
   [a timeout];if(a.failed)result=4;
   [messages addObject:a.status];
  }
- reportJob([messages componentsJoinedByString:@"  /  "]);return result;
+ reportJob(messages);return result;
 }
 static int triggerMain(void){
  __block unsigned generation=0;

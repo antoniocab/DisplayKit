@@ -1,60 +1,64 @@
-<p align="center"><img src="Resources/DisplayKit.png" width="104" alt="Icono de DisplayKit"></p>
+<p align="center"><img src="Resources/DisplayKit.png" width="104" alt="DisplayKit icon"></p>
 
-# DisplayKit · 0.3 beta
+# DisplayKit · 0.3.1 beta
 
-Utilidad de barra de menús para macOS. Guarda un EDID y un modo de vídeo por monitor externo y vuelve a aplicarlos al iniciar sesión o conectar una pantalla. El proceso de ajuste termina al finalizar y macOS espera la siguiente conexión.
+**English** · [Español](README.es.md)
 
-**Experimental.** Pensada para Apple Silicon. El proyecto compila para macOS 15 o posterior. El EDID virtual y las pantallas virtuales usan API privadas que pueden cambiar. La app se firma localmente y no está notarizada.
+DisplayKit is a macOS menu bar utility that remembers a custom EDID and video mode for each external display. It can apply those settings at login and when a display connects. The helper exits after checking your displays. macOS listens for the next connection.
 
-## Compilar
+**Experimental.** Designed for Apple silicon and built for macOS 15 or later. EDID overrides and virtual displays rely on private APIs that may change. Local builds are ad hoc signed and are not notarized.
 
-Con las herramientas de línea de comandos de Xcode instaladas, ejecuta desde la raíz del proyecto
+## Build and launch
+
+Install the Xcode Command Line Tools, then run these commands from the project root.
 
 ```sh
 ./build.sh
 open build/DisplayKit.app
 ```
 
-Aparecerá un icono de monitor en la barra superior. Antes de registrar el disparador deja la app en su ubicación definitiva. Cierra la versión anterior antes de abrir una compilación nueva.
+Look for the monitor icon in the menu bar. Quit any previous build before opening a new one. Keep the app in its final location before enabling automation.
 
-## Configurar un monitor
+DisplayKit uses the first supported language in your macOS preferences and defaults to English if neither language is listed. Choose **Language → English**, **Español** or **Use System Language**. Reopen the menu to see the change. System dialogs may follow macOS language settings.
 
-1. Conecta el monitor en modo extendido. Cierra otras utilidades que apliquen EDID. Mantén una segunda pantalla disponible para recuperar la imagen.
-2. En **monitor → EDID → Exportar EDID leído** guarda una copia de la lectura actual. Si otra utilidad ha aplicado un perfil, la lectura podría incluirlo.
-3. En **EDID → Importar perfil .bin** elige un EDID de tu propia unidad. Se comprueban cabecera, longitud, sumas de comprobación e identidad. Al importar otro perfil se retira el ajuste automático anterior para ese monitor.
-4. Pulsa **Probar EDID**. Confirma solo si ves bien la imagen. Si no confirmas en 20 segundos la app intentará revertir el cambio.
-5. Elige el modo deseado en **Resoluciones estándar** o **HiDPI** y confirma. Cada entrada combina resolución y frecuencia. Si aparece «Auto», macOS gestiona la frecuencia.
-6. En **monitor → Aplicar y salir → Guardar modo actual** verifica los valores y guarda. Repite con cada monitor. Para cambiar el modo guardado elige otro y vuelve a guardarlo.
-7. En el menú principal activa **Aplicar y salir → Al iniciar sesión y conectar pantallas**. La opción manual **Aplicar ahora y salir** ejecuta los perfiles guardados una vez y cierra la interfaz, incluidas las pantallas virtuales creadas por ella.
+## Set up a display
 
-Cuando la automatización ya está activa, los perfiles nuevos se incorporan al siguiente evento. La opción de reaplicar solo el EDID al despertar necesita la interfaz abierta y se omite para monitores gestionados por el disparador.
+1. Connect the display in extended mode. Quit other EDID utilities. Keep a second display available for recovery.
+2. Select your display and choose **EDID → Export Current EDID** to back up the current reading. It may include a previously applied override.
+3. Choose **EDID → Import .bin Profile** and select an EDID for your specific unit. DisplayKit checks the header, length, checksums and identity. Importing another profile removes the previous automation rule for this display.
+4. Choose **Test EDID**. Confirm only if the picture looks right. Without confirmation, DisplayKit attempts to revert the change after 20 seconds.
+5. Choose the desired resolution and refresh rate under **Standard Resolutions** or **HiDPI** and confirm. “Auto” means macOS manages the refresh rate.
+6. In the display menu, select **Apply and Quit → Save Current Mode**. Check the values and save. Repeat for each display. To replace a mode, select another one and save again.
+7. In the main menu, enable **Apply and Quit → Apply at Login and on Display Connection**. To run once, choose **Apply Now and Quit**. This closes the menu app and any virtual displays it owns.
 
-## Funcionamiento y límites
+With automation enabled, new profiles take effect on the next event. The separate EDID-only wake option requires the menu app to be open and skips displays managed by the trigger.
 
-- Se comparan fabricante, producto y serie del EDID. Una identidad ambigua o una pantalla en duplicación se omiten. Dos unidades con la misma identidad EDID no admiten perfiles independientes.
-- Se guarda el tamaño lógico, el tamaño del búfer y la frecuencia. El modo debe figurar en la lista de macOS tras aplicar el EDID. Se admite una diferencia inferior a 0,02 Hz por redondeo. La utilidad no genera frecuencias ni fuerza una señal que macOS no enumere.
-- El agente de usuario se registra en `~/Library/LaunchAgents/local.lgoled.DisplayKit.auto.plist`. Se mantiene el identificador original por compatibilidad. Un evento externo de IOKit inicia una comprobación de todos los perfiles guardados. Si un adaptador no vuelve a publicar el servicio al reconectar el HDMI, puede faltar el evento. Despertar del reposo tampoco garantiza una reconexión.
-- El menú muestra la última comprobación. El agente intenta revertir los cambios si no puede confirmar el modo. Una lectura correcta de macOS no garantiza una imagen visible.
-- El flujo original se probó en un Mac M4 con un LG UltraGear a 2560 × 1440 y 144 Hz. Las pruebas de varios perfiles de la versión 0.3 son simuladas. Se agradecen informes con otras configuraciones.
+## Compatibility and limitations
 
-## Recuperar la imagen y desinstalar
+- DisplayKit checks EDID vendor, product and serial number. It skips ambiguous matches and mirrored displays. Two displays reporting the same identity cannot have separate profiles.
+- Profiles store logical size, pixel dimensions and refresh rate. The mode must be available in macOS after applying the EDID. A difference of less than 0.02 Hz is allowed for rounding.
+- The user agent is registered at `~/Library/LaunchAgents/local.lgoled.DisplayKit.auto.plist`. An external IOKit event starts a check of all saved profiles. Some adapters keep their service active when HDMI is unplugged, so reconnecting or waking the Mac may not trigger a check.
+- The menu shows the latest result. If the helper cannot confirm the mode, it attempts to roll back its changes. A successful macOS reading does not guarantee a visible picture.
+- The original workflow was tested with an M4 Mac and an LG UltraGear at 2560 × 1440 and 144 Hz. Multi-profile tests use simulated displays. Reports from other setups are welcome.
 
-Si pierdes la señal, usa la pantalla integrada para desactivar **Aplicar y salir → Al iniciar sesión y conectar pantallas** antes de reconectar el cable. Selecciona **EDID → Restaurar EDID y apagar automatización** en el monitor afectado. DisplayKit aplica un EDID temporal y no escribe en la memoria del monitor.
+## Recovery and removal
 
-Puedes quitar un perfil incluso sin conectar el monitor desde el menú principal **Aplicar y salir**. Quitar el último perfil retira el agente. Antes de mover o borrar la aplicación desactiva la automatización y, si procede, el inicio de la interfaz al iniciar sesión.
+If the picture disappears, use your built-in display to disable **Apply and Quit → Apply at Login and on Display Connection** before reconnecting the cable. Choose **EDID → Restore EDID and Disable Automation** for the affected display. DisplayKit applies a temporary override without writing to the monitor’s physical memory.
 
-## Privacidad
+Remove saved profiles from the main **Apply and Quit** menu even when the display is disconnected. Removing the last profile unregisters the agent. Disable automation and **Open at Login** before moving or deleting the app.
 
-Los perfiles se guardan en `~/Library/Application Support/DisplayKit/Profiles.plist`. Las preferencias locales también pueden contener EDID importados y confirmados. Usa **Olvidar perfil importado** para retirarlos. No publiques estos archivos ni vuelques los datos de identificación del monitor en incidencias. Ninguna compilación necesita incluir un EDID personal.
+## Privacy
 
-## HiDPI y vídeo
+Profiles are stored in `~/Library/Application Support/DisplayKit/Profiles.plist`. Imported and confirmed EDIDs can also appear in local preferences. Use **Forget Imported Profile** to remove them. Keep these files and monitor identifiers out of public issues. Builds do not require personal EDIDs.
 
-- El menú HiDPI muestra los modos nativos que enumera macOS. Para otras dimensiones crea una pantalla virtual con el tamaño lógico y la frecuencia deseados. En la pantalla física elige Duplicación y la pantalla virtual como origen. macOS puede cambiar la frecuencia o rechazar la combinación. La frecuencia virtual no garantiza la de la salida física.
-- Los perfiles guardan posiciones y modos del escritorio extendido. Los atajos opcionales son Control + Opción + Comando + 1, 2 o 3. Se requiere el mismo conjunto de pantallas.
-- Vídeo flotante usa ScreenCaptureKit y necesita permiso de grabación de pantalla. Procesa localmente una pantalla, una región o una ventana, con un máximo de 1920 píxeles en el lado largo. El menú permite girar, invertir, estirar o ampliar el vídeo. No graba archivos ni transmite por red.
-- La atenuación y el tono cálido usan capas de color. No modifican la retroiluminación ni calibran el panel. El inicio automático, los atajos y la prevención del reposo son opcionales.
+## Other features
 
-## Pruebas y distribución
+- **Virtual HiDPI Displays** creates an additional desktop at your requested size and rate. Choose it as a source under **Mirroring** on the physical display. macOS can reject a combination or change the physical refresh rate.
+- **Desktop Profiles** saves extended display layouts and modes. The optional Control + Option + Command + 1, 2 or 3 shortcuts require the same set of displays.
+- **Picture in Picture** and **Window Capture** use ScreenCaptureKit and require screen recording permission. DisplayKit processes video locally, up to 1920 pixels on the long side. You can rotate, flip, stretch or enlarge the video. No files are recorded or sent over the network.
+- **Software Dimming and Tint** uses overlays. These settings do not adjust the physical backlight or calibrate the panel.
+
+## Tests and distribution
 
 ```sh
 Tests/check.sh
@@ -62,8 +66,8 @@ build/DisplayKit.app/Contents/MacOS/DisplayKit --list
 ./build.sh --public
 ```
 
-El ZIP de distribución se genera en `build/DisplayKit.zip`. Las pruebas verifican perfiles sintéticos, la firma y el empaquetado. Consulta [cómo contribuir](CONTRIBUTING.md) para las pruebas de hardware.
+The distribution archive is written to `build/DisplayKit.zip`. Tests check simulated profiles, translations, signing and packaging. See [Contributing](CONTRIBUTING.md) for hardware checks.
 
-## Autoría y licencia
+## Author and license
 
-DisplayKit © 2026 [antoniocab](https://github.com/antoniocab). Distribuido bajo [licencia MIT](LICENSE). Conserva el aviso de autoría y el texto de la licencia en copias o partes sustanciales del software.
+DisplayKit © 2026 [antoniocab](https://github.com/antoniocab). Distributed under the [MIT license](LICENSE). Keep the copyright and license notices in copies or substantial portions of the software.

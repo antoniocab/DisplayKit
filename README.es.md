@@ -1,0 +1,73 @@
+<p align="center"><img src="Resources/DisplayKit.png" width="104" alt="Icono de DisplayKit"></p>
+
+# DisplayKit · 0.3.1 beta
+
+[English](README.md) · **Español**
+
+DisplayKit usa el primer idioma compatible de macOS. En **Idioma** puedes elegir **Español**, **English** o **Usar idioma del sistema**. El cambio se ve al volver a abrir el menú. Si el sistema no tiene ninguno de los dos idiomas, se utiliza el inglés.
+
+Utilidad de barra de menús para macOS. Guarda un EDID y un modo de vídeo por monitor externo y vuelve a aplicarlos al iniciar sesión o conectar una pantalla. El proceso de ajuste termina al finalizar y macOS espera la siguiente conexión.
+
+**Experimental.** Pensada para Apple Silicon. El proyecto compila para macOS 15 o posterior. El EDID virtual y las pantallas virtuales usan API privadas que pueden cambiar. La app se firma localmente y no está notarizada.
+
+## Compilar
+
+Con las herramientas de línea de comandos de Xcode instaladas, ejecuta desde la raíz del proyecto
+
+```sh
+./build.sh
+open build/DisplayKit.app
+```
+
+Aparecerá un icono de monitor en la barra superior. Antes de registrar el disparador deja la app en su ubicación definitiva. Cierra la versión anterior antes de abrir una compilación nueva.
+
+## Configurar un monitor
+
+1. Conecta el monitor en modo extendido. Cierra otras utilidades que apliquen EDID. Mantén una segunda pantalla disponible para recuperar la imagen.
+2. En **monitor → EDID → Exportar EDID leído** guarda una copia de la lectura actual. Si otra utilidad ha aplicado un perfil, la lectura podría incluirlo.
+3. En **EDID → Importar perfil .bin** elige un EDID de tu propia unidad. Se comprueban cabecera, longitud, sumas de comprobación e identidad. Al importar otro perfil se retira el ajuste automático anterior para ese monitor.
+4. Pulsa **Probar EDID**. Confirma solo si ves bien la imagen. Si no confirmas en 20 segundos la app intentará revertir el cambio.
+5. Elige el modo deseado en **Resoluciones estándar** o **HiDPI** y confirma. Cada entrada combina resolución y frecuencia. Si aparece «Auto», macOS gestiona la frecuencia.
+6. En **monitor → Aplicar y salir → Guardar modo actual** verifica los valores y guarda. Repite con cada monitor. Para cambiar el modo guardado elige otro y vuelve a guardarlo.
+7. En el menú principal activa **Aplicar y salir → Al iniciar sesión y conectar pantallas**. La opción manual **Aplicar ahora y salir** ejecuta los perfiles guardados una vez y cierra la interfaz, incluidas las pantallas virtuales creadas por ella.
+
+Cuando la automatización ya está activa, los perfiles nuevos se incorporan al siguiente evento. La opción de reaplicar solo el EDID al despertar necesita la interfaz abierta y se omite para monitores gestionados por el disparador.
+
+## Funcionamiento y límites
+
+- Se comparan fabricante, producto y serie del EDID. Una identidad ambigua o una pantalla en duplicación se omiten. Dos unidades con la misma identidad EDID no admiten perfiles independientes.
+- Se guarda el tamaño lógico, el tamaño del búfer y la frecuencia. El modo debe figurar en la lista de macOS tras aplicar el EDID. Se admite una diferencia inferior a 0,02 Hz por redondeo. La utilidad no genera frecuencias ni fuerza una señal que macOS no enumere.
+- El agente de usuario se registra en `~/Library/LaunchAgents/local.lgoled.DisplayKit.auto.plist`. Se mantiene el identificador original por compatibilidad. Un evento externo de IOKit inicia una comprobación de todos los perfiles guardados. Si un adaptador no vuelve a publicar el servicio al reconectar el HDMI, puede faltar el evento. Despertar del reposo tampoco garantiza una reconexión.
+- El menú muestra la última comprobación. El agente intenta revertir los cambios si no puede confirmar el modo. Una lectura correcta de macOS no garantiza una imagen visible.
+- El flujo original se probó en un Mac M4 con un LG UltraGear a 2560 × 1440 y 144 Hz. Las pruebas de varios perfiles de la versión 0.3 son simuladas. Se agradecen informes con otras configuraciones.
+
+## Recuperar la imagen y desinstalar
+
+Si pierdes la señal, usa la pantalla integrada para desactivar **Aplicar y salir → Al iniciar sesión y conectar pantallas** antes de reconectar el cable. Selecciona **EDID → Restaurar EDID y apagar automatización** en el monitor afectado. DisplayKit aplica un EDID temporal y no escribe en la memoria del monitor.
+
+Puedes quitar un perfil incluso sin conectar el monitor desde el menú principal **Aplicar y salir**. Quitar el último perfil retira el agente. Antes de mover o borrar la aplicación desactiva la automatización y, si procede, el inicio de la interfaz al iniciar sesión.
+
+## Privacidad
+
+Los perfiles se guardan en `~/Library/Application Support/DisplayKit/Profiles.plist`. Las preferencias locales también pueden contener EDID importados y confirmados. Usa **Olvidar perfil importado** para retirarlos. No publiques estos archivos ni vuelques los datos de identificación del monitor en incidencias. Ninguna compilación necesita incluir un EDID personal.
+
+## HiDPI y vídeo
+
+- El menú HiDPI muestra los modos nativos que enumera macOS. Para otras dimensiones crea una pantalla virtual con el tamaño lógico y la frecuencia deseados. En la pantalla física elige Duplicación y la pantalla virtual como origen. macOS puede cambiar la frecuencia o rechazar la combinación. La frecuencia virtual no garantiza la de la salida física.
+- Los perfiles guardan posiciones y modos del escritorio extendido. Los atajos opcionales son Control + Opción + Comando + 1, 2 o 3. Se requiere el mismo conjunto de pantallas.
+- Vídeo flotante usa ScreenCaptureKit y necesita permiso de grabación de pantalla. Procesa localmente una pantalla, una región o una ventana, con un máximo de 1920 píxeles en el lado largo. El menú permite girar, invertir, estirar o ampliar el vídeo. No graba archivos ni transmite por red.
+- La atenuación y el tono cálido usan capas de color. No modifican la retroiluminación ni calibran el panel. El inicio automático, los atajos y la prevención del reposo son opcionales.
+
+## Pruebas y distribución
+
+```sh
+Tests/check.sh
+build/DisplayKit.app/Contents/MacOS/DisplayKit --list
+./build.sh --public
+```
+
+El ZIP de distribución se genera en `build/DisplayKit.zip`. Las pruebas verifican perfiles sintéticos, la firma y el empaquetado. Consulta [cómo contribuir](CONTRIBUTING.md#contribuir-a-displaykit) para las pruebas de hardware.
+
+## Autoría y licencia
+
+DisplayKit © 2026 [antoniocab](https://github.com/antoniocab). Distribuido bajo [licencia MIT](LICENSE). Conserva el aviso de autoría y el texto de la licencia en copias o partes sustanciales del software.

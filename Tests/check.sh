@@ -22,6 +22,12 @@ done
 if find "$app" -iname '*.bin' | grep -q .; then exit 1;fi
 clang -fobjc-arc -framework Cocoa -framework IOKit -framework ServiceManagement -framework Carbon Tests/Profiles.m -o "$tmp/profiles"
 "$tmp/profiles" "$tmp"
+plutil -lint Resources/*.lproj/Localizable.strings
+clang -fobjc-arc -framework Foundation Tests/Language.m -o "$tmp/language"
+cp -R "$app/Contents/Resources/"*.lproj "$tmp/"
+"$tmp/language"
+test "$("$exe" --language -DisplayKitLanguage es)" = "Aplicar y salir"
+test "$("$exe" --language -DisplayKitLanguage en)" = "Apply and Quit"
 ./build.sh --public
 unzip -Z1 build/DisplayKit.zip > "$tmp/list"
 if grep -Ei '(\.bin$|Profiles\.plist$|/\._)' "$tmp/list"; then exit 1;fi

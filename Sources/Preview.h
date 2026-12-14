@@ -18,7 +18,7 @@
 -(void)windowDidResize:(NSNotification *)n{[self transformVideo];}
 -(void)start:(Display)d fps:(int)fps cursor:(BOOL)cursor{
  if(!CGPreflightScreenCaptureAccess()&&!CGRequestScreenCaptureAccess()){
-  notice(@"Permite la grabación de pantalla en Privacidad y seguridad y vuelve a abrir DisplayKit.");return;
+  notice(L(@"Allow screen recording in Privacy & Security, then reopen DisplayKit."));return;
  }
  [SCShareableContent getShareableContentExcludingDesktopWindows:NO onScreenWindowsOnly:YES completionHandler:^(SCShareableContent *content,NSError *error){
   dispatch_async(dispatch_get_main_queue(),^{
@@ -27,7 +27,7 @@
    for(SCDisplay *s in content.displays)if(s.displayID==d)display=s;
    SCContentFilter *filter=nil;NSString *title=nil;
    if(d){
-    if(!display){notice(error.localizedDescription?:@"No se encuentra la pantalla.");return;}
+    if(!display){notice(error.localizedDescription?:L(@"Display not found."));return;}
     NSMutableArray *excluded=[NSMutableArray array];
     for(SCRunningApplication *app in content.applications)
      if(app.processID==getpid())[excluded addObject:app];
@@ -40,9 +40,9 @@
      [picker addItemWithTitle:fmt(@"%u · %@   %@",w.windowID,w.owningApplication.applicationName,w.title?:@"")];
      picker.lastItem.representedObject=w;
     }
-    if(!picker.numberOfItems){notice(error.localizedDescription?:@"Sin ventanas disponibles.");return;}
-    NSAlert *a=[NSAlert new];a.messageText=@"Ventana para vídeo local";a.accessoryView=picker;
-    [a addButtonWithTitle:@"Abrir"];[a addButtonWithTitle:@"Cancelar"];
+    if(!picker.numberOfItems){notice(error.localizedDescription?:L(@"No windows available."));return;}
+    NSAlert *a=[NSAlert new];a.messageText=L(@"Choose a Window to Capture");a.accessoryView=picker;
+    [a addButtonWithTitle:L(@"Open")];[a addButtonWithTitle:L(@"Cancel")];
     [NSApp activateIgnoringOtherApps:YES];
     if([a runModal]!=NSAlertFirstButtonReturn||self.closed)return;
     filter=[[SCContentFilter alloc]initWithDesktopIndependentWindow:picker.selectedItem.representedObject];
@@ -52,10 +52,10 @@
    CGSize size=filter.contentRect.size;
    if(!CGRectIsEmpty(self.crop)){
     CGRect region=CGRectIntersection((CGRect){CGPointZero,size},self.crop);
-    if(CGRectIsEmpty(region)){notice(@"El recorte queda fuera de pantalla.");return;}
+    if(CGRectIsEmpty(region)){notice(L(@"The crop region is outside the display."));return;}
     cfg.sourceRect=region;size=region.size;
    }
-   if(size.width<2||size.height<2){notice(@"Área demasiado pequeña.");return;}
+   if(size.width<2||size.height<2){notice(L(@"The selected area is too small."));return;}
    double scale=MIN(filter.pointPixelScale,1920./MAX(size.width,size.height));
    cfg.width=MAX(2,((int)(size.width*scale))&~1);cfg.height=MAX(2,((int)(size.height*scale))&~1);
    cfg.showsCursor=cursor;cfg.minimumFrameInterval=CMTimeMake(1,fps);

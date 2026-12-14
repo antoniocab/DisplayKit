@@ -27,7 +27,7 @@ static void toggle(NSMenu *m,NSString *title,NSString *k){
 static NSString *ask(NSString *title,NSString *initial){
  NSAlert *a=[NSAlert new];a.messageText=title;
  NSTextField *f=[[NSTextField alloc]initWithFrame:NSMakeRect(0,0,320,26)];
- f.stringValue=initial;a.accessoryView=f;[a addButtonWithTitle:@"Aceptar"];[a addButtonWithTitle:@"Cancelar"];
+ f.stringValue=initial;a.accessoryView=f;[a addButtonWithTitle:L(@"OK")];[a addButtonWithTitle:L(@"Cancel")];
  [NSApp activateIgnoringOtherApps:YES];a.window.initialFirstResponder=f;
  return [a runModal]==NSAlertFirstButtonReturn?f.stringValue:nil;
 }
@@ -68,7 +68,7 @@ static NSString *tested(Display d){return fmt(@"tested.%@",key(d));}
  for(int i=0;i<3;i++){
   if(refs[i]){UnregisterEventHotKey(refs[i]);refs[i]=NULL;}
   if([prefs boolForKey:@"keys"]&&RegisterEventHotKey(keys[i],controlKey|optionKey|cmdKey,(EventHotKeyID){'DKIT',i+1},GetApplicationEventTarget(),0,&refs[i]))
-   notice(fmt(@"No se pudo reservar el atajo %d.",i+1));
+   notice(fmt(L(@"Could not register shortcut %d."),i+1));
  }
 }
 -(void)wake:(NSNotification *)n{[self.known removeAllObjects];[self refresh:nil];}
@@ -93,7 +93,7 @@ static NSString *tested(Display d){return fmt(@"tested.%@",key(d));}
    NSArray *dev=device(d,p);
    if(dev&&![p isEqual:dev[1]]){
     IOReturn r=IOAVServiceSetVirtualEDIDMode((__bridge CFTypeRef)dev[0],1,(__bridge CFDataRef)p);
-    if(r){[prefs setBool:NO forKey:edidAutoKey(d)];notice(fmt(@"EDID automático desactivado tras error 0x%x.",r));}
+    if(r){[prefs setBool:NO forKey:edidAutoKey(d)];notice(fmt(L(@"Automatic EDID disabled after error 0x%x."),r));}
    }
   }
  }
@@ -108,19 +108,19 @@ static NSString *tested(Display d){return fmt(@"tested.%@",key(d));}
 }
 -(BOOL)confirm:(NSString *)msg undo:(BOOL (^)(void))undo{
  self.pending=YES;
- NSAlert *a=[NSAlert new];a.messageText=msg;a.informativeText=@"Sin confirmación, DisplayKit intentará deshacer el cambio en 20 segundos.";
- [a addButtonWithTitle:@"Conservar"];[a addButtonWithTitle:@"Deshacer"];
+ NSAlert *a=[NSAlert new];a.messageText=msg;a.informativeText=L(@"If you don’t confirm, DisplayKit will try to undo the change in 20 seconds.");
+ [a addButtonWithTitle:L(@"Keep")];[a addButtonWithTitle:L(@"Revert")];
  NSTimer *timer=[NSTimer timerWithTimeInterval:20 repeats:NO block:^(NSTimer *t){[NSApp abortModal];}];
  [NSRunLoop.mainRunLoop addTimer:timer forMode:NSModalPanelRunLoopMode];
  [NSApp activateIgnoringOtherApps:YES];
  NSInteger result=[a runModal];[timer invalidate];self.pending=NO;
  if(result==NSAlertFirstButtonReturn)return YES;
- if(!undo())notice(@"No se pudo revertir. Desconecta y vuelve a conectar el monitor o reinicia el Mac.");
+ if(!undo())notice(L(@"Could not revert the change. Reconnect the display or restart your Mac."));
  return NO;
 }
 -(BOOL)removeRule:(NSString *)identifier{
  if(!identifier)return YES;
- if(!storeRule(identifier,nil)){notice(@"No se pudo actualizar el perfil local.");return NO;}
+ if(!storeRule(identifier,nil)){notice(L(@"Could not update the local profile."));return NO;}
  if(!rules().count&&jobEnabled()){
   NSString *error=configureJob(NO);
   if(error)notice(error);
@@ -140,33 +140,33 @@ static NSString *tested(Display d){return fmt(@"tested.%@",key(d));}
  NSString *identifier=identity(p);
  NSDictionary *existing=identifier?rules()[identifier]:nil;
  if(!p||(![p isEqual:[prefs dataForKey:tested(d)]]&&![p isEqual:existing[@"edid"]])){
-  notice(@"Importa y confirma el EDID con Probar EDID antes de guardar.");return;
+  notice(L(@"Import the EDID and confirm it with Test EDID before saving."));return;
  }
  if(findDisplay(p)!=d||CGDisplayIsInMirrorSet(d)||!device(d,p)){
-  notice(@"Conecta un único monitor identificable en modo extendido.");return;
+  notice(L(@"Connect one uniquely identifiable display in extended mode."));return;
  }
  NSDictionary *mode=modeInfo(current(d));
- if(!validMode(mode)){notice(@"No se pudo leer el modo actual.");return;}
- NSAlert *a=[NSAlert new];a.messageText=fmt(@"Guardar %@",nameOf(d));
- a.informativeText=fmt(@"%@\nSe usará este modo y el EDID confirmado al ejecutar Aplicar y salir. %@",modeTitle(mode),
-  jobEnabled()?@"La automatización ya está activa.":@"Para automatizarlo, activa el inicio y la conexión en el menú Aplicar y salir.");
- [a addButtonWithTitle:@"Guardar"];[a addButtonWithTitle:@"Cancelar"];
+ if(!validMode(mode)){notice(L(@"Could not read the current display mode."));return;}
+ NSAlert *a=[NSAlert new];a.messageText=fmt(L(@"Save %@"),nameOf(d));
+ a.informativeText=fmt(L(@"%@\nApply and Quit will use this mode and the confirmed EDID. %@"),modeTitle(mode),
+  jobEnabled()?L(@"Automation is already enabled."):L(@"To automate this, enable Apply at Login and on Display Connection in the Apply and Quit menu."));
+ [a addButtonWithTitle:L(@"Save")];[a addButtonWithTitle:L(@"Cancel")];
  if([a runModal]!=NSAlertFirstButtonReturn)return;
  if(findDisplay(p)!=d||!sameMode(mode,modeInfo(current(d)))||!device(d,p)){
-  notice(@"La conexión o el modo ha cambiado. Vuelve a intentarlo.");return;
+  notice(L(@"The connection or display mode changed. Try again."));return;
  }
  if(!storeRule(identifier,@{@"name":nameOf(d),@"edid":p,@"mode":mode})){
-  notice(@"No se pudo guardar en Application Support.");return;
+  notice(L(@"Could not save to Application Support."));return;
  }
  [prefs setBool:NO forKey:edidAutoKey(d)];
 }
 -(void)targetMenu:(NSMenu *)m display:(Display)d{
  NSString *k=ruleKey(d);
  NSDictionary *saved=k?rules()[k]:nil;
- if(saved)button(m,fmt(@"Guardado · %@",modeTitle(saved[@"mode"])),nil);
- button(m,@"Elige primero el modo en el menú del monitor",nil);
- button(m,fmt(@"Guardar modo actual · %@",label(current(d))),^{[self saveTarget:d];});
- if(saved)button(m,@"Quitar de Aplicar y salir",^{[self clearRule:d];});
+ if(saved)button(m,fmt(L(@"Saved · %@"),modeTitle(saved[@"mode"])),nil);
+ button(m,L(@"Choose a mode in the display menu first"),nil);
+ button(m,fmt(L(@"Save Current Mode · %@"),label(current(d))),^{[self saveTarget:d];});
+ if(saved)button(m,L(@"Remove from Apply and Quit"),^{[self clearRule:d];});
 }
 -(void)edid:(Display)d on:(BOOL)on{
  NSString *autoName=edidAutoKey(d),*test=tested(d);
@@ -174,13 +174,13 @@ static NSString *tested(Display d){return fmt(@"tested.%@",key(d));}
  if(!on&&![self clearRule:d])return;
  if(!on)[prefs setBool:NO forKey:autoName];
  NSArray *dev=device(d,p);
- if(!dev||(on&&!p)){notice(@"No se ha podido identificar una única conexión externa compatible.");return;}
+ if(!dev||(on&&!p)){notice(L(@"Could not identify a unique compatible external connection."));return;}
  id av=dev[0];
  IOReturn r=IOAVServiceSetVirtualEDIDMode((__bridge CFTypeRef)av,on,(__bridge CFDataRef)p);
- if(r){notice(fmt(@"Error de EDID 0x%x.",r));return;}
+ if(r){notice(fmt(L(@"EDID error 0x%x."),r));return;}
  if(on){
   [prefs setBool:NO forKey:autoName];
-  if([self confirm:@"¿Conservar el EDID temporal?" undo:^BOOL{
+  if([self confirm:L(@"Keep this temporary EDID?") undo:^BOOL{
    id target=device(d,p).firstObject?:av;
    return !IOAVServiceSetVirtualEDIDMode((__bridge CFTypeRef)target,0,NULL);
   }])[prefs setObject:p forKey:test];
@@ -189,40 +189,40 @@ static NSString *tested(Display d){return fmt(@"tested.%@",key(d));}
 -(void)edidMenu:(NSMenu *)m display:(Display)d{
  NSData *p=profile(d);
  if(p){
-  button(m,fmt(@"Perfil local · %lu bytes",(unsigned long)p.length),nil);
-  button(m,@"Probar EDID…",^{[self edid:d on:YES];});
-  if(jobEnabled()&&ruleKey(d))button(m,@"Automatización gestionada por Aplicar y salir",nil);
-  else if([p isEqual:[prefs dataForKey:tested(d)]])toggle(m,@"Aplicar al iniciar, conectar y despertar",edidAutoKey(d));
-  else button(m,@"Confirma el perfil para automatizarlo",nil);
+  button(m,fmt(L(@"Local profile · %lu bytes"),(unsigned long)p.length),nil);
+  button(m,L(@"Test EDID…"),^{[self edid:d on:YES];});
+  if(jobEnabled()&&ruleKey(d))button(m,L(@"Managed by Apply and Quit"),nil);
+  else if([p isEqual:[prefs dataForKey:tested(d)]])toggle(m,L(@"Apply at Launch, on Connection and on Wake"),edidAutoKey(d));
+  else button(m,L(@"Confirm the profile to enable automation"),nil);
  }
- button(m,@"Restaurar EDID y apagar automatización",^{[self edid:d on:NO];});
+ button(m,L(@"Restore EDID and Disable Automation"),^{[self edid:d on:NO];});
  divider(m);
- button(m,@"Importar perfil .bin…",^{
+ button(m,L(@"Import .bin Profile…"),^{
   NSOpenPanel *panel=NSOpenPanel.openPanel;
   if([panel runModal]!=NSModalResponseOK)return;
   NSData *data=[NSData dataWithContentsOfURL:panel.URL];
-  if(!valid(data)||!device(d,data)){notice(@"EDID inválido o ajeno al monitor. Se comprueban cabecera, bloques, sumas e identidad.");return;}
+  if(!valid(data)||!device(d,data)){notice(L(@"The EDID is invalid or belongs to another display. DisplayKit checks the header, blocks, checksums and display identity."));return;}
   [prefs setBool:NO forKey:edidAutoKey(d)];
   if(![self clearRule:d])return;
   [prefs removeObjectForKey:tested(d)];
   [prefs setObject:data forKey:fmt(@"edid.%@",key(d))];
-  notice(@"Perfil guardado. Usa Probar EDID para activarlo.");
+  notice(L(@"Profile saved. Choose Test EDID to activate it."));
  });
- button(m,@"Exportar EDID leído…",^{
+ button(m,L(@"Export Current EDID…"),^{
   NSData *data=device(d,nil).lastObject;
-  if(!data){notice(@"No se pudo leer el EDID.");return;}
+  if(!data){notice(L(@"Could not read the EDID."));return;}
   NSSavePanel *panel=NSSavePanel.savePanel;panel.nameFieldStringValue=@"monitor.bin";
-  if([panel runModal]==NSModalResponseOK&&![data writeToURL:panel.URL atomically:YES])notice(@"No se pudo guardar el archivo.");
+  if([panel runModal]==NSModalResponseOK&&![data writeToURL:panel.URL atomically:YES])notice(L(@"Could not save the file."));
  });
- button(m,@"Olvidar perfil importado",^{
+ button(m,L(@"Forget Imported Profile"),^{
   if(![self clearRule:d])return;
   [prefs removeObjectForKey:fmt(@"edid.%@",key(d))];[prefs removeObjectForKey:tested(d)];[prefs setBool:NO forKey:edidAutoKey(d)];
  });
 }
 -(void)mode:(id)mode display:(Display)d{
  id old=current(d);
- if(!old||CGDisplaySetDisplayMode(d,MODE(mode),NULL)){notice(@"macOS rechazó el modo.");return;}
- [self confirm:@"¿Conservar este modo?" undo:^BOOL{return !CGDisplaySetDisplayMode(d,MODE(old),NULL);}];
+ if(!old||CGDisplaySetDisplayMode(d,MODE(mode),NULL)){notice(L(@"macOS rejected this display mode."));return;}
+ [self confirm:L(@"Keep this display mode?") undo:^BOOL{return !CGDisplaySetDisplayMode(d,MODE(old),NULL);}];
 }
 -(void)modeMenu:(NSMenu *)m display:(Display)d{
  id cur=current(d);
@@ -230,13 +230,13 @@ static NSString *tested(Display d){return fmt(@"tested.%@",key(d));}
  NSMutableArray *favorites=[[prefs arrayForKey:fav] mutableCopy]?:[NSMutableArray array];
  NSString *now=label(cur);
  button(m,now,nil);
- if(cur)button(m,[favorites containsObject:now]?@"★ Quitar actual de favoritos":@"☆ Guardar actual en favoritos",^{
+ if(cur)button(m,[favorites containsObject:now]?L(@"★ Remove Current Mode from Favorites"):L(@"☆ Add Current Mode to Favorites"),^{
   if([favorites containsObject:now])[favorites removeObject:now];else [favorites addObject:now];
   [prefs setObject:favorites forKey:fav];
  });
  NSString *savedKey=ruleKey(d);
  NSDictionary *target=savedKey?rules()[savedKey][@"mode"]:nil;
- NSMenu *hi=section(m,@"HiDPI"),*normal=section(m,@"Resoluciones estándar");
+ NSMenu *hi=section(m,@"HiDPI"),*normal=section(m,L(@"Standard Resolutions"));
  for(id obj in modes(d)){
   NSString *name=label(obj);
   NSMenu *sub=retina(obj)?hi:normal;
@@ -244,13 +244,13 @@ static NSString *tested(Display d){return fmt(@"tested.%@",key(d));}
   Action change=^{[self mode:obj display:d];};
   button(sub,name,change).state=[name isEqual:now];
   if([favorites containsObject:name])button(m,fmt(@"★ %@",name),change);
-  else if(target&&sameMode(target,modeInfo(obj)))button(m,fmt(@"Guardado · %@",name),change);
+  else if(target&&sameMode(target,modeInfo(obj)))button(m,fmt(L(@"Saved · %@"),name),change);
  }
- for(NSMenu *sub in @[hi,normal])if(!sub.numberOfItems)button(sub,@"Sin modos disponibles",nil);
+ for(NSMenu *sub in @[hi,normal])if(!sub.numberOfItems)button(sub,L(@"No modes available"),nil);
 }
 -(void)virtualWidth:(int)w height:(int)h hz:(double)hz{
  CGVirtualDisplay *v=createVirtual(w,h,hz,++self.serial);
- if(!v||!v.displayID){notice(@"macOS rechazó esta pantalla virtual. Prueba con menos píxeles o Hz.");return;}
+ if(!v||!v.displayID){notice(L(@"macOS rejected this virtual display. Try a lower resolution or refresh rate."));return;}
  self.virtuals[@(v.displayID)]=v;
 }
 -(void)virtualMenu:(NSMenu *)m{
@@ -258,17 +258,17 @@ static NSString *tested(Display d){return fmt(@"tested.%@",key(d));}
   int w=size.intValue,h=w*9/16;
   button(m,fmt(@"%d × %d  ·  60 Hz",w,h),^{[self virtualWidth:w height:h hz:60];});
  }
- button(m,@"Personalizar tamaño y Hz…",^{
-  NSString *input=ask(@"Ancho × alto lógicos y frecuencia (Hz)",@"1920 1080 144");
+ button(m,L(@"Custom Size and Refresh Rate…"),^{
+  NSString *input=ask(L(@"Logical width, height and refresh rate (Hz)"),@"1920 1080 144");
   if(!input)return;
   int w,h;double hz;char extra;
-  if(sscanf(input.UTF8String,"%d %d %lf %c",&w,&h,&hz,&extra)!=3){notice(@"Introduce tres números separados por espacios.");return;}
+  if(sscanf(input.UTF8String,"%d %d %lf %c",&w,&h,&hz,&extra)!=3){notice(L(@"Enter three numbers separated by spaces."));return;}
   [self virtualWidth:w height:h hz:hz];
  });
  for(NSNumber *num in self.virtuals.allKeys){
-  button(m,fmt(@"Eliminar %@ · %u",nameOf(num.unsignedIntValue),num.unsignedIntValue),^{
+  button(m,fmt(L(@"Delete %@ · %u"),nameOf(num.unsignedIntValue),num.unsignedIntValue),^{
    for(NSNumber *other in screens())if(CGDisplayMirrorsDisplay(other.unsignedIntValue)==num.unsignedIntValue)
-    if(!mirror(other.unsignedIntValue,0)){notice(@"Desactiva la duplicación primero.");return;}
+    if(!mirror(other.unsignedIntValue,0)){notice(L(@"Turn off mirroring first."));return;}
    [self.virtuals removeObjectForKey:num];
   });
  }
@@ -289,51 +289,51 @@ static NSString *tested(Display d){return fmt(@"tested.%@",key(d));}
  [self modeMenu:m display:d];
  if(!CGDisplayIsBuiltin(d)&&!self.virtuals[@(d)]){
   [self edidMenu:section(m,@"EDID") display:d];
-  [self targetMenu:section(m,@"Aplicar y salir") display:d];
+  [self targetMenu:section(m,L(@"Apply and Quit")) display:d];
  }
- NSMenu *mirrorMenu=section(m,@"Duplicación");
+ NSMenu *mirrorMenu=section(m,L(@"Mirroring"));
  Display old=CGDisplayMirrorsDisplay(d);
  for(NSNumber *n in [@[@0] arrayByAddingObjectsFromArray:screens()]){
   Display source=n.unsignedIntValue;
   if(source==d||(!source&&!old)||(source&&CGDisplayMirrorsDisplay(source)))continue;
-  button(mirrorMenu,source?fmt(@"Mostrar imagen de %@ · %u",nameOf(source),source):@"Dejar de duplicar",^{
-   if(!mirror(d,source)){notice(@"macOS rechazó la duplicación.");return;}
-   [self confirm:@"¿Conservar esta duplicación?" undo:^BOOL{return mirror(d,old);}];
+  button(mirrorMenu,source?fmt(L(@"Mirror %@ · %u"),nameOf(source),source):L(@"Stop Mirroring"),^{
+   if(!mirror(d,source)){notice(L(@"macOS rejected this mirroring configuration."));return;}
+   [self confirm:L(@"Keep this mirroring configuration?") undo:^BOOL{return mirror(d,old);}];
   }).state=old==source;
  }
- if(!mirrorMenu.numberOfItems)button(mirrorMenu,@"Crea o conecta otra pantalla",nil);
- NSMenu *light=section(m,@"Luz y tono por software");
+ if(!mirrorMenu.numberOfItems)button(mirrorMenu,L(@"Create or connect another display"),nil);
+ NSMenu *light=section(m,L(@"Software Dimming and Tint"));
  for(int i=0;i<5;i++){
   int percent=i*15;
-  button(light,i?fmt(@"Atenuar %d %%",percent):@"Restaurar imagen",^{
+  button(light,i?fmt(L(@"Dim by %d%%"),percent):L(@"Reset Image"),^{
    [self shade:d opacity:percent/100. warm:NO];
    if([prefs boolForKey:@"syncShade"])for(NSNumber *other in screens())
     if(other.unsignedIntValue!=d)[self shade:other.unsignedIntValue opacity:percent/100. warm:NO];
   });
  }
- button(light,@"Tono cálido",^{[self shade:d opacity:.14 warm:YES];});
- toggle(light,@"Sincronizar atenuación en todas",@"syncShade");
+ button(light,L(@"Warm Tint"),^{[self shade:d opacity:.14 warm:YES];});
+ toggle(light,L(@"Sync Dimming Across Displays"),@"syncShade");
  NSString *awake=fmt(@"awake.%@",key(d));
- button(m,@"Evitar reposo de pantalla mientras esté conectada",^{
+ button(m,L(@"Prevent Display Sleep While Connected"),^{
   [prefs setBool:![prefs boolForKey:awake] forKey:awake];[self refresh:nil];
  }).state=[prefs boolForKey:awake];
- NSMenu *pip=section(m,@"Vídeo flotante");
- for(NSNumber *fps in @[@15,@30,@60])button(pip,fmt(@"Abrir a %@ fps",fps),^{
+ NSMenu *pip=section(m,L(@"Picture in Picture"));
+ for(NSNumber *fps in @[@15,@30,@60])button(pip,fmt(L(@"Open at %@ fps"),fps),^{
   [self.preview stop];self.preview=[Preview new];
   [self.preview start:d fps:fps.intValue cursor:![prefs boolForKey:@"hideCursor"]];
  });
- button(pip,@"Recortar región a 30 fps…",^{
-  NSString *input=ask(@"Origen X, Y, ancho y alto en puntos",@"0 0 960 540");
+ button(pip,L(@"Crop Region at 30 fps…"),^{
+  NSString *input=ask(L(@"X, Y, width and height in points"),@"0 0 960 540");
   if(!input)return;
   int x,y,w,h;char extra;
-  if(sscanf(input.UTF8String,"%d %d %d %d %c",&x,&y,&w,&h,&extra)!=4||x<0||y<0||w<2||h<2){notice(@"Región no válida.");return;}
+  if(sscanf(input.UTF8String,"%d %d %d %d %c",&x,&y,&w,&h,&extra)!=4||x<0||y<0||w<2||h<2){notice(L(@"Invalid region."));return;}
   [self.preview stop];self.preview=[Preview new];self.preview.crop=CGRectMake(x,y,w,h);
   [self.preview start:d fps:30 cursor:![prefs boolForKey:@"hideCursor"]];
  });
- toggle(pip,@"Ocultar puntero en el vídeo",@"hideCursor");
- button(m,@"Información de señal",^{
+ toggle(pip,L(@"Hide Pointer in Video"),@"hideCursor");
+ button(m,L(@"Signal Information"),^{
   id obj=current(d);
-  if(obj)notice(fmt(@"%@\n%@\nBúfer de renderizado %zu × %zu\nFabricante %04X · modelo %04X\n%lu modos de macOS",nameOf(d),label(obj),CGDisplayModeGetPixelWidth(MODE(obj)),CGDisplayModeGetPixelHeight(MODE(obj)),CGDisplayVendorNumber(d),CGDisplayModelNumber(d),(unsigned long)modes(d).count));
+  if(obj)notice(fmt(L(@"%@\n%@\nRender buffer %zu × %zu\nVendor %04X · model %04X\n%lu macOS modes"),nameOf(d),label(obj),CGDisplayModeGetPixelWidth(MODE(obj)),CGDisplayModeGetPixelHeight(MODE(obj)),CGDisplayVendorNumber(d),CGDisplayModelNumber(d),(unsigned long)modes(d).count));
  });
 }
 -(NSDictionary *)snapshot{
@@ -364,64 +364,64 @@ static NSString *tested(Display d){return fmt(@"tested.%@",key(d));}
 -(void)loadSlot:(unsigned)slot{
  if(self.pending)return;
  NSDictionary *old=[self snapshot],*saved=[prefs dictionaryForKey:fmt(@"layout.%u",slot)];
- if(!old||![self restore:saved]){notice(@"Comprueba las pantallas, los modos disponibles y que la duplicación esté desactivada.");return;}
- [self confirm:@"¿Conservar la disposición y los modos?" undo:^BOOL{return [self restore:old];}];
+ if(!old||![self restore:saved]){notice(L(@"Check the connected displays and available modes, and make sure mirroring is off."));return;}
+ [self confirm:L(@"Keep this layout and display modes?") undo:^BOOL{return [self restore:old];}];
 }
 -(void)menuNeedsUpdate:(NSMenu *)menu{
  [menu removeAllItems];
- if(self.pending){button(menu,@"Esperando confirmación…",nil);return;}
- button(menu,@"DisplayKit   /   0.3 beta",nil);
+ if(self.pending){button(menu,L(@"Waiting for confirmation…"),nil);return;}
+ button(menu,@"DisplayKit   /   0.3.1 beta",nil);
  for(NSNumber *num in screens()){
   Display d=num.unsignedIntValue;
   [self displayMenu:section(menu,fmt(@"%@  ·  %u",nameOf(d),d)) display:d];
  }
  divider(menu);
- [self virtualMenu:section(menu,@"Pantallas virtuales HiDPI")];
- NSMenu *layouts=section(menu,@"Perfiles de escritorio");
+ [self virtualMenu:section(menu,L(@"Virtual HiDPI Displays"))];
+ NSMenu *layouts=section(menu,L(@"Desktop Profiles"));
  for(unsigned i=1;i<=3;i++){
   NSString *k=fmt(@"layout.%u",i);
-  if([prefs dictionaryForKey:k])button(layouts,fmt(@"Aplicar perfil %u   ⌃⌥⌘%u",i,i),^{[self loadSlot:i];});
-  button(layouts,fmt(@"Guardar escritorio en perfil %u",i),^{
+  if([prefs dictionaryForKey:k])button(layouts,fmt(L(@"Apply Profile %u   ⌃⌥⌘%u"),i,i),^{[self loadSlot:i];});
+  button(layouts,fmt(L(@"Save Desktop to Profile %u"),i),^{
    NSDictionary *data=[self snapshot];
-   if(data)[prefs setObject:data forKey:k];else notice(@"Se requieren pantallas identificables en modo extendido.");
+   if(data)[prefs setObject:data forKey:k];else notice(L(@"Displays must be uniquely identifiable and in extended mode."));
   });
  }
- button(layouts,@"Activar atajos globales ⌃⌥⌘1–3",^{
+ button(layouts,L(@"Enable Global Shortcuts ⌃⌥⌘1–3"),^{
   [prefs setBool:![prefs boolForKey:@"keys"] forKey:@"keys"];[self registerKeys];
  }).state=[prefs boolForKey:@"keys"];
- NSMenu *windows=section(menu,@"Vídeo de una ventana");
- for(NSNumber *fps in @[@15,@30,@60])button(windows,fmt(@"Elegir ventana · %@ fps…",fps),^{
+ NSMenu *windows=section(menu,L(@"Window Capture"));
+ for(NSNumber *fps in @[@15,@30,@60])button(windows,fmt(L(@"Choose Window · %@ fps…"),fps),^{
   [self.preview stop];self.preview=[Preview new];
   [self.preview start:0 fps:fps.intValue cursor:![prefs boolForKey:@"hideCursor"]];
  });
  if(self.preview.window.visible){
-  button(menu,@"Girar vídeo 90°",^{self.preview.rotation=(self.preview.rotation+1)%4;[self.preview transformVideo];});
-  button(menu,@"Pantalla completa",^{[self.preview.window toggleFullScreen:nil];});
-  button(menu,@"Invertir vídeo horizontalmente",^{
+  button(menu,L(@"Rotate Video 90°"),^{self.preview.rotation=(self.preview.rotation+1)%4;[self.preview transformVideo];});
+  button(menu,L(@"Full Screen"),^{[self.preview.window toggleFullScreen:nil];});
+  button(menu,L(@"Flip Video Horizontally"),^{
    self.preview.flipped=!self.preview.flipped;[self.preview transformVideo];
   });
-  button(menu,@"Alternar ajuste y estiramiento",^{
+  button(menu,L(@"Toggle Fit and Stretch"),^{
    AVSampleBufferDisplayLayer *l=self.preview.layer;
    l.videoGravity=[l.videoGravity isEqual:AVLayerVideoGravityResize]?AVLayerVideoGravityResizeAspect:AVLayerVideoGravityResize;
   });
-  button(menu,@"Cerrar vídeo",^{[self.preview stop];});
+  button(menu,L(@"Close Video"),^{[self.preview stop];});
  }
  divider(menu);
  SMAppService *login=SMAppService.mainAppService;
  BOOL enabled=login.status==SMAppServiceStatusEnabled||login.status==SMAppServiceStatusRequiresApproval;
  BOOL automatic=jobEnabled();
  {
-  NSMenu *autoMenu=section(menu,@"Aplicar y salir");
+  NSMenu *autoMenu=section(menu,L(@"Apply and Quit"));
   NSDictionary *saved=rules();
-  if(!saved.count)button(autoMenu,@"Guarda un modo desde el menú de tu monitor",nil);
+  if(!saved.count)button(autoMenu,L(@"Save a mode from your display menu"),nil);
   for(NSString *k in [saved.allKeys sortedArrayUsingSelector:@selector(compare:)]){
    NSDictionary *rule=saved[k];
    NSMenu *sub=section(autoMenu,fmt(@"%@ · %@",rule[@"name"],modeTitle(rule[@"mode"])));
-   button(sub,fmt(@"Serie · …%@",[k substringFromIndex:k.length-4]),nil);
-   button(sub,@"Quitar de Aplicar y salir",^{[self removeRule:k];});
+   button(sub,fmt(L(@"Serial · …%@"),[k substringFromIndex:k.length-4]),nil);
+   button(sub,L(@"Remove from Apply and Quit"),^{[self removeRule:k];});
   }
   divider(autoMenu);
-  if(saved.count||automatic)button(autoMenu,@"Al iniciar sesión y conectar pantallas",^{
+  if(saved.count||automatic)button(autoMenu,L(@"Apply at Login and on Display Connection"),^{
    NSString *error=configureJob(!automatic);
    if(!automatic&&jobEnabled()&&enabled){
     NSError *err=nil;
@@ -430,34 +430,43 @@ static NSString *tested(Display d){return fmt(@"tested.%@",key(d));}
    if(error)notice(error);
   }).state=automatic;
   if(automatic&&!jobLoaded()){
-   button(autoMenu,@"Pendiente · Reintentar registro",^{
+   button(autoMenu,L(@"Pending · Retry Registration"),^{
     NSString *error=configureJob(YES);if(error)notice(error);
    });
-  }else if(automatic)button(autoMenu,@"Disparador cargado en macOS",nil);
-  if(saved.count)button(autoMenu,@"Aplicar ahora y salir",^{
+  }else if(automatic)button(autoMenu,L(@"Trigger registered with macOS"),nil);
+  if(saved.count)button(autoMenu,L(@"Apply Now and Quit"),^{
    NSTask *worker=[NSTask new];
    worker.executableURL=NSBundle.mainBundle.executableURL;worker.arguments=@[@"--apply-profiles"];
    NSError *err=nil;
    if(![worker launchAndReturnError:&err]){notice(err.localizedDescription);return;}
    [self.preview stop];[NSApp terminate:nil];
   });
-  NSString *last=[prefs stringForKey:@"lastTrigger"];
+  NSArray *entries=[prefs arrayForKey:@"lastTriggerEntries"];
+  NSString *last=entries.count?triggerSummary(entries):[prefs stringForKey:@"lastTrigger"];
   if(last){
    NSDate *date=[prefs objectForKey:@"lastTriggerDate"];
    button(autoMenu,fmt(@"%@ · %@",[NSDateFormatter localizedStringFromDate:date dateStyle:NSDateFormatterShortStyle timeStyle:NSDateFormatterShortStyle],last),nil);
   }
  }
- if(!automatic||enabled)button(menu,@"Abrir al iniciar sesión",^{
+ if(!automatic||enabled)button(menu,L(@"Open at Login"),^{
   NSError *err=nil;
   BOOL ok=enabled?[login unregisterAndReturnError:&err]:[login registerAndReturnError:&err];
-  if(!ok)notice(err.localizedDescription?:@"macOS no pudo actualizar el inicio de sesión.");
+  if(!ok)notice(err.localizedDescription?:L(@"macOS could not update the login item."));
   else if(login.status==SMAppServiceStatusRequiresApproval)[SMAppService openSystemSettingsLoginItems];
  }).state=enabled;
- button(menu,@"Acerca de DisplayKit",^{
+ NSMenu *language=section(menu,L(@"Language"));
+ NSDictionary *titles=@{@"system":L(@"Use System Language"),@"es":@"Español",@"en":@"English"};
+ for(NSString *code in @[@"system",@"es",@"en"]){
+  button(language,titles[code],^{
+   if([code isEqual:@"system"])[prefs removeObjectForKey:@"DisplayKitLanguage"];
+   else [prefs setObject:code forKey:@"DisplayKitLanguage"];
+  }).state=[languageChoice() isEqual:code];
+ }
+ button(menu,L(@"About DisplayKit"),^{
   [NSApp activateIgnoringOtherApps:YES];
   [NSApp orderFrontStandardAboutPanel:nil];
  });
- button(menu,@"Salir de DisplayKit",^{[self.preview stop];[NSApp terminate:nil];});
+ button(menu,L(@"Quit DisplayKit"),^{[self.preview stop];[NSApp terminate:nil];});
 }
 @end
 static OSStatus hotkey(EventHandlerCallRef handler,EventRef event,void *context){
@@ -466,6 +475,9 @@ static OSStatus hotkey(EventHandlerCallRef handler,EventRef event,void *context)
  [controller loadSlot:k.id];return noErr;
 }
 int main(int argc,char **argv){@autoreleasepool{
+ if(argc>=2&&!strcmp(argv[1],"--language")){
+  puts(L(@"Apply and Quit").UTF8String);return 0;
+ }
  if(argc==2&&!strcmp(argv[1],"--trigger"))return triggerMain();
  if(argc==2&&!strcmp(argv[1],"--apply-profiles"))return applyProfiles(NO);
  if(argc==2&&!strcmp(argv[1],"--profiles")){

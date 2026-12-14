@@ -1,3 +1,25 @@
+# Contributing to DisplayKit
+
+[Español](#contribuir-a-displaykit)
+
+Run `./build.sh` and `./Tests/check.sh` from the repository root. Tests use synthetic data and substitute display configuration calls. No external display is required.
+
+Keep EDID validation and unambiguous display matching in place. Do not write to physical monitor memory. Add a regression test for bug fixes. Never commit real EDID files, local profiles, user paths or IOKit dumps.
+
+For UI changes, update both `Resources/en.lproj/Localizable.strings` and `Resources/es.lproj/Localizable.strings`. Keep format arguments in the same order. Check the menu in both languages.
+
+## Release checklist
+
+1. Keep the built-in display available for recovery.
+2. Test EDID import, application, cancellation and reset.
+3. Save standard and HiDPI modes on separate displays.
+4. Test login with and without a display, late connection and a different model.
+5. Check that ambiguous, mirrored and unconfigured displays are skipped.
+6. Confirm the helper exits but stays registered. Remove the last profile and verify the registration is removed.
+7. Extract the ZIP in another test account and verify that it contains no personal settings.
+
+Report the exact chip, display and adapter combination. Distinguish hardware tests from simulations.
+
 # Contribuir a DisplayKit
 
 Compila desde la raíz con `./build.sh` y ejecuta `./Tests/check.sh`. Las pruebas usan datos sintéticos y sustituyen las llamadas de configuración de pantallas. No requieren un monitor externo.

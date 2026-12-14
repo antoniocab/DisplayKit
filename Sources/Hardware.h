@@ -1,3 +1,4 @@
+#import "Language.h"
 #import <Cocoa/Cocoa.h>
 #import <IOKit/IOKitLib.h>
 #import <ServiceManagement/ServiceManagement.h>
@@ -64,7 +65,7 @@ static NSArray *modes(Display d){
 #define MODE(o) ((__bridge CGDisplayModeRef)(o))
 static BOOL retina(id obj){return CGDisplayModeGetPixelWidth(MODE(obj))>CGDisplayModeGetWidth(MODE(obj));}
 static NSString *label(id obj){
- if(!obj)return @"Sin modo";
+ if(!obj)return L(@"No mode");
  CGDisplayModeRef m=MODE(obj);
  double hz=CGDisplayModeGetRefreshRate(m);
  return fmt(@"%zu × %zu  ·  %@%@",CGDisplayModeGetWidth(m),CGDisplayModeGetHeight(m),
@@ -78,7 +79,7 @@ static void notice(NSString *msg){
 static NSString *nameOf(Display d){
  for(NSScreen *s in NSScreen.screens)
   if([s.deviceDescription[@"NSScreenNumber"] unsignedIntValue]==d)return s.localizedName;
- return fmt(@"Pantalla %u",d);
+ return fmt(L(@"Display %u"),d);
 }
 static BOOL mirror(Display d,Display source){
  CGDisplayConfigRef conf;
