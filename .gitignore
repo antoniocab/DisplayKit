@@ -1,0 +1,11 @@
+.DS_Store
+/build/
+*.app/
+*.bin
+*.edid
+*.zip
+*.log
+Profiles.plist
+*.xcuserstate
+xcuserdata/
+.env

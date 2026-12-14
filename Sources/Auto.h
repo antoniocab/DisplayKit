@@ -1,0 +1,178 @@
+#import <xpc/xpc.h>
+
+#import "Profiles.h"
+
+// Retain the original label to keep existing launchd registrations working.
+static NSString *const jobLabel=@"local.lgoled.DisplayKit.auto";
+static NSString *jobPath(void){
+ return [NSHomeDirectory() stringByAppendingPathComponent:@"Library/LaunchAgents/local.lgoled.DisplayKit.auto.plist"];
+}
+static BOOL jobEnabled(void){
+ return [[[NSDictionary dictionaryWithContentsOfFile:jobPath()] objectForKey:@"Label"] isEqual:jobLabel];
+}
+static NSDictionary *jobDefinition(NSString *exe){
+ NSDictionary *match=@{@"IOProviderClass":@"DCPAVServiceProxy",
+   @"IOPropertyMatch":@{@"Location":@"External"},@"IOMatchLaunchStream":@YES};
+ return @{@"Label":jobLabel,@"ProgramArguments":@[exe,@"--trigger"],
+   @"RunAtLoad":@YES,@"LimitLoadToSessionType":@"Aqua",@"ThrottleInterval":@5,
+   @"LaunchEvents":@{@"com.apple.iokit.matching":@{@"displaykit.external":match}}};
+}
+static int launchJob(BOOL enable){
+ NSTask *task=[NSTask new];
+ task.executableURL=[NSURL fileURLWithPath:@"/bin/launchctl"];
+ NSString *domain=fmt(@"gui/%u",getuid());
+ task.arguments=enable?@[@"bootstrap",domain,jobPath()]:@[@"bootout",fmt(@"%@/%@",domain,jobLabel)];
+ NSError *err=nil;
+ if(![task launchAndReturnError:&err])return -1;
+ [task waitUntilExit];return task.terminationStatus;
+}
+static BOOL jobLoaded(void){
+ NSTask *task=[NSTask new];
+ task.executableURL=[NSURL fileURLWithPath:@"/bin/launchctl"];
+ task.arguments=@[@"print",fmt(@"gui/%u/%@",getuid(),jobLabel)];
+ task.standardOutput=NSFileHandle.fileHandleWithNullDevice;
+ task.standardError=NSFileHandle.fileHandleWithNullDevice;
+ if(![task launchAndReturnError:nil])return NO;
+ [task waitUntilExit];return task.terminationStatus==0;
+}
+static NSString *configureJob(BOOL enable){
+ NSFileManager *fm=NSFileManager.defaultManager;
+ NSString *path=jobPath();
+ if([fm fileExistsAtPath:path]&&!jobEnabled())return @"El archivo de registro pertenece a otro servicio.";
+ if(!enable){
+  if(!jobEnabled())return nil;
+  NSError *err=nil;
+  if(![fm removeItemAtPath:path error:&err])return err.localizedDescription;
+  int rc=launchJob(NO);
+  return rc&&rc!=3&&rc!=113?fmt(@"Registro eliminado. Cierra sesión para terminar de descargar el servicio (%d).",rc):nil;
+ }
+ if(!rules().count)return @"Guarda primero un modo con su EDID.";
+ if(jobEnabled()&&jobLoaded()){
+  if([jobDefinition(NSBundle.mainBundle.executablePath) isEqual:[NSDictionary dictionaryWithContentsOfFile:path]])return nil;
+  if(launchJob(NO))return @"No se pudo actualizar la ruta del disparador.";
+ }
+ if(![fm fileExistsAtPath:path.stringByDeletingLastPathComponent]&&
+    ![fm createDirectoryAtPath:path.stringByDeletingLastPathComponent withIntermediateDirectories:YES attributes:nil error:nil])
+  return @"No se pudo crear la carpeta de agentes.";
+ NSDictionary *job=jobDefinition(NSBundle.mainBundle.executablePath);
+ if(![job isEqual:[NSDictionary dictionaryWithContentsOfFile:path]]&&![job writeToFile:path atomically:NO])return @"No se pudo guardar el disparador.";
+ int rc=launchJob(YES);
+ if(!jobLoaded())return fmt(@"Registro guardado para el próximo inicio de sesión. macOS no lo cargó ahora (%d).",rc);
+ return nil;
+}
+static Display findDisplay(NSData *p){
+ Display found=0;
+ for(NSNumber *n in screens()){
+  Display d=n.unsignedIntValue;
+  if(!matches(p,d))continue;
+  if(found)return 0;
+  found=d;
+ }
+ return found;
+}
+static void reportJob(NSString *message){
+ fprintf(stderr,"%s\n",message.UTF8String);
+ [prefs setObject:message forKey:@"lastTrigger"];
+ [prefs setObject:NSDate.date forKey:@"lastTriggerDate"];
+ [prefs synchronize];
+}
+// Each rule progresses independently during one bounded negotiation window.
+@interface Attempt:NSObject
+@property(copy) NSString *identifier;
+@property(strong) NSDictionary *rule;
+@property(strong) id oldMode;
+@property BOOL wrote,changed,seen,done,failed;
+@property int settle;
+@property(copy) NSString *status;
+@end
+@implementation Attempt
+-(void)finish:(NSString *)status failed:(BOOL)failed{
+ self.status=fmt(@"%@ · %@",self.rule[@"name"],status);
+ self.done=YES;self.failed=failed;
+}
+-(void)tick:(int)step{
+ if(self.done)return;
+ NSData *data=self.rule[@"edid"];
+ NSDictionary *requested=self.rule[@"mode"];
+ Display d=findDisplay(data);
+ if(!d)return;
+ self.seen=YES;
+ if(CGDisplayIsInMirrorSet(d)){[self finish:@"En duplicación · omitida" failed:NO];return;}
+ if(step<self.settle)return;
+ NSArray *dev=device(d,data);
+ id active=current(d);
+ if(!dev||!active)return;
+ if(!self.wrote&&!self.changed&&![data isEqual:dev[1]]){
+  if(step>=14)return;
+  IOReturn result=IOAVServiceSetVirtualEDIDMode((__bridge CFTypeRef)dev[0],1,(__bridge CFDataRef)data);
+  if(result){[self finish:fmt(@"Error de EDID 0x%x",result) failed:YES];return;}
+  self.wrote=YES;self.settle=step+3;return;
+ }
+ if(sameMode(requested,modeInfo(active))){[self finish:label(active) failed:NO];return;}
+ if(self.changed||step>=16)return;
+ id best=nil;double distance=INFINITY;
+ for(id m in modes(d)){
+  NSDictionary *candidate=modeInfo(m);
+  if(!sameMode(requested,candidate))continue;
+  double delta=fabs([requested[@"hz"] doubleValue]-[candidate[@"hz"] doubleValue]);
+  if(delta<distance){best=m;distance=delta;}
+ }
+ if(best&&!CGDisplaySetDisplayMode(d,MODE(best),NULL)){
+  self.oldMode=active;self.changed=YES;
+ }
+}
+-(void)timeout{
+ if(self.done)return;
+ if(!self.seen){[self finish:@"Ausente o ambigua" failed:NO];return;}
+ NSData *data=self.rule[@"edid"];
+ Display d=findDisplay(data);
+ NSArray *dev=device(d,data);
+ if(dev&&!CGDisplayIsInMirrorSet(d)){
+  if(self.changed&&self.oldMode)CGDisplaySetDisplayMode(d,MODE(self.oldMode),NULL);
+  if(self.wrote)IOAVServiceSetVirtualEDIDMode((__bridge CFTypeRef)dev[0],0,NULL);
+ }
+ [self finish:@"Modo sin confirmar · revisa la conexión" failed:YES];
+}
+@end
+static int applyProfiles(BOOL background){
+ NSDictionary *all=rules();
+ if(!all.count){reportJob(@"Sin perfiles configurados");return 0;}
+ NSMutableArray<Attempt *> *attempts=[NSMutableArray array];
+ for(NSString *k in all){
+  Attempt *a=[Attempt new];a.identifier=k;a.rule=all[k];[attempts addObject:a];
+ }
+ for(int step=0;step<18;step++){@autoreleasepool{
+  [NSThread sleepForTimeInterval:step==0?1.5:.75];
+  if(background&&!jobEnabled())return 0;
+  NSDictionary *latest=rules();
+  BOOL pending=NO;
+  for(Attempt *a in attempts){
+   if(![latest[a.identifier] isEqual:a.rule]){[a finish:@"Perfil modificado · omitido" failed:NO];continue;}
+   [a tick:step];
+   if(!a.done&&(a.seen||step<5))pending=YES;
+  }
+  if(!pending)break;
+ }}
+ int result=0;
+ NSMutableArray *messages=[NSMutableArray array];
+ for(Attempt *a in attempts){
+  [a timeout];if(a.failed)result=4;
+  [messages addObject:a.status];
+ }
+ reportJob([messages componentsJoinedByString:@"  /  "]);return result;
+}
+static int triggerMain(void){
+ __block unsigned generation=0;
+ xpc_set_event_stream_handler("com.apple.iokit.matching",dispatch_get_main_queue(),^(xpc_object_t e){
+  generation++;
+ });
+ int result=0;
+ for(int i=0;i<2;i++){
+  [NSRunLoop.currentRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:.6]];
+  unsigned before=generation;
+  result=applyProfiles(YES);
+  [NSRunLoop.currentRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:.6]];
+  if(result||generation==before)break;
+ }
+ return result;
+}

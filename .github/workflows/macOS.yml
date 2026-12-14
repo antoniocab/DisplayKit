@@ -1,0 +1,16 @@
+name: macOS
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Compilar DisplayKit
+        run: ./build.sh
+      - name: Validar perfiles, binario y distribución
+        run: ./Tests/check.sh
