@@ -1,6 +1,6 @@
 <p align="center"><img src="Resources/DisplayKit.png" width="104" alt="DisplayKit icon"></p>
 
-# DisplayKit · 0.4.1 beta
+# DisplayKit · 0.4.2 beta
 
 [![macOS](https://github.com/antoniocab/DisplayKit/actions/workflows/macOS.yml/badge.svg)](https://github.com/antoniocab/DisplayKit/actions/workflows/macOS.yml) [![MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
@@ -43,6 +43,8 @@ DisplayKit uses the first supported language in your macOS preferences and defau
 7. In the main menu, enable **Apply and Quit → Apply at Login and on Display Connection**. To run once, choose **Apply Now and Quit**. This closes the menu app and any virtual displays it owns.
 
 With automation enabled, new profiles take effect on the next event. The separate EDID-only wake option requires the menu app to be open and skips displays managed by the trigger.
+
+Use **⏻** beside the gear, **Settings → Quit DisplayKit** or **⌘Q** to quit without saving or applying profiles. Automation stays registered. If virtual displays are active, DisplayKit asks before disconnecting them.
 
 ## Compatibility and limitations
 

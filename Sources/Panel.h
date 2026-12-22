@@ -34,8 +34,17 @@
 @interface DKButton:NSButton
 @property(copy) Action handler;
 @property BOOL primary,hasArrow;
+@property(strong) DKSymbol *powerIcon;
 @end
 @implementation DKButton
+-(void)enableQuitHover{
+ for(NSView *view in self.subviews)if([view isKindOfClass:DKSymbol.class])self.powerIcon=(DKSymbol *)view;
+ [self addTrackingArea:[[NSTrackingArea alloc]initWithRect:NSZeroRect
+  options:NSTrackingMouseEnteredAndExited|NSTrackingActiveAlways|NSTrackingInVisibleRect
+  owner:self userInfo:nil]];
+}
+-(void)mouseEntered:(NSEvent *)event{self.powerIcon.contentTintColor=NSColor.systemRedColor;}
+-(void)mouseExited:(NSEvent *)event{self.powerIcon.contentTintColor=NSColor.labelColor;}
 -(void)drawRect:(NSRect)dirty{
  if(!self.primary){
   if(self.highlighted){
@@ -388,10 +397,14 @@ static NSImage *displayArt(CGFloat aspect,BOOL laptop,BOOL virtualDisplay){
   }];
   b.accessibilityLabel=L(@"Back");
  }
- [self text:title frame:NSMakeRect(back?43:20,13,back?305:274,26) size:back?16:19 bold:YES];
+ [self text:title frame:NSMakeRect(back?43:20,13,back?305:250,26) size:back?16:19 bold:YES];
  if(!back&&!self.settings){
-  DKButton *gear=[self make:@"" icon:@"gearshape" frame:NSMakeRect(314,8,36,32) action:^{[weak openSettings];}];
+  DKButton *gear=[self make:@"" icon:@"gearshape" frame:NSMakeRect(279,8,34,32) action:^{[weak openSettings];}];
   gear.accessibilityLabel=L(@"Settings");gear.toolTip=L(@"Settings");
+  DKButton *quit=[self make:@"" icon:@"power" frame:NSMakeRect(316,8,34,32) action:^{[controller quitWithoutApplying];}];
+  quit.toolTip=L(@"Quit DisplayKit");quit.accessibilityLabel=quit.toolTip;
+  quit.accessibilityHelp=L(@"Quit without saving or applying profiles.");
+  [quit enableQuitHover];
  }
  self.y=48;
 }
@@ -438,9 +451,17 @@ static NSImage *displayArt(CGFloat aspect,BOOL laptop,BOOL virtualDisplay){
   [self navigate:L(@"Keyboard Shortcuts") symbol:@"keyboard"];
   [self line];
   [self row:L(@"About DisplayKit") symbol:@"info.circle" next:NO action:^{[weak execute:[root itemWithTitle:L(@"About DisplayKit")]];}];
-  [self note:@"DisplayKit 0.4.1 beta · © antoniocab · MIT"];
+  [self note:@"DisplayKit 0.4.2 beta · © antoniocab · MIT"];
   [self row:@"GitHub" symbol:@"link" next:NO action:^{[NSWorkspace.sharedWorkspace openURL:[NSURL URLWithString:@"https://github.com/antoniocab/DisplayKit"]];}];
   [self row:L(@"Report an Issue") symbol:@"ladybug" next:NO action:^{[NSWorkspace.sharedWorkspace openURL:[NSURL URLWithString:@"https://github.com/antoniocab/DisplayKit/issues/new/choose"]];}];
+  [self line];
+  DKButton *quit=[self make:L(@"Quit DisplayKit") icon:@"power" frame:NSMakeRect(20,self.y,328,36) action:^{[controller quitWithoutApplying];}];
+  quit.toolTip=L(@"Quit without saving or applying profiles.");quit.accessibilityHelp=quit.toolTip;
+  [quit enableQuitHover];
+  NSTextField *keys=[NSTextField labelWithString:@"⌘Q"];
+  keys.frame=NSMakeRect(282,9,42,18);keys.alignment=NSTextAlignmentRight;
+  keys.textColor=NSColor.secondaryLabelColor;keys.selectable=NO;[quit addSubview:keys];
+  self.y+=36;
  }else if(!title){
   if(d)[self overview:ids];else [self note:L(@"No mode")];
   [self navigate:L(@"Desktop Profiles") symbol:@"square.3.layers.3d"];

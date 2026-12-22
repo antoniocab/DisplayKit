@@ -1,0 +1,49 @@
+name: Publish macOS beta
+on:
+  push:
+    tags: ['v*.*.*-beta']
+permissions:
+  contents: read
+concurrency: release-${{ github.ref }}
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build and test on Apple silicon
+        run: |
+          ./build.sh
+          ./Tests/check.sh
+          clang -fobjc-arc -Wall -mmacosx-version-min=15.0 -framework Cocoa -framework IOKit -framework ServiceManagement -framework Carbon -framework ScreenCaptureKit -framework AVFoundation -framework CoreMedia -framework QuartzCore Tests/Quit.m -o build/quit-test
+          ./build/quit-test "$(mktemp -d)"
+      - name: Check signature, architecture, version and package contents
+        run: ./Tests/release.sh "$GITHUB_REF_NAME"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-beta
+          path: build/release/
+          if-no-files-found: error
+          retention-days: 7
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-beta
+      - name: Publish the verified beta
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="$GITHUB_REF_NAME"
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-beta$ ]]
+          zip="DisplayKit-${tag#v}-macOS-arm64.zip"
+          grep -Fq "$(sha256sum "$zip" | cut -d ' ' -f 1)" notes.md
+          gh release create "$tag" "$zip" --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease --title "DisplayKit ${tag#v} · Apple Silicon" --notes-file notes.md

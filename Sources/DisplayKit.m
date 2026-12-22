@@ -13,6 +13,7 @@ typedef void (^Action)(void);
 @property(strong) NSMutableSet *edidErrors;
 -(void)run:(NSMenuItem *)item;
 -(void)saveTarget:(Display)d;
+-(void)quitWithoutApplying;
 -(void)mode:(id)mode display:(Display)d;
 -(void)shade:(Display)d opacity:(double)alpha warm:(BOOL)warm;
 @property BOOL pending;
@@ -55,7 +56,35 @@ static BOOL confirmedProfile(Display d,NSData *data,NSDictionary *saved){
  Action block=i.representedObject;
  if(block&&!self.pending)block();
 }
+-(BOOL)confirmVirtualQuit{
+ NSAlert *alert=[NSAlert new];
+ alert.messageText=L(@"Quit DisplayKit?");
+ alert.informativeText=L(@"Virtual displays created by DisplayKit will disconnect. Windows may move to another display.");
+ [alert addButtonWithTitle:L(@"Cancel")];
+ [alert addButtonWithTitle:L(@"Quit DisplayKit")];
+ [NSApp activateIgnoringOtherApps:YES];
+ return [alert runModal]==NSAlertSecondButtonReturn;
+}
+-(BOOL)canQuit{
+ if(self.pending||NSApp.modalWindow)return NO;
+ return !self.virtuals.count||[self confirmVirtualQuit];
+}
+-(void)quitWithoutApplying{
+ if(![self canQuit])return;
+ [self.preview stop];
+ [NSApp terminate:nil];
+}
+-(void)installQuitShortcut{
+ // A local monitor also handles the status popover in this menu-bar-only app.
+ [NSEvent addLocalMonitorForEventsMatchingMask:NSEventMaskKeyDown handler:^NSEvent *(NSEvent *event){
+  NSEventModifierFlags mods=event.modifierFlags&(NSEventModifierFlagCommand|NSEventModifierFlagOption|NSEventModifierFlagShift|NSEventModifierFlagControl);
+  if(mods!=NSEventModifierFlagCommand||![event.charactersIgnoringModifiers.lowercaseString isEqual:@"q"])return event;
+  if(!event.isARepeat)[self quitWithoutApplying];
+  return nil;
+ }];
+}
 -(void)start{
+ [self installQuitShortcut];
  self.virtuals=[NSMutableDictionary dictionary];self.shades=[NSMutableDictionary dictionary];
  self.awake=[NSMutableDictionary dictionary];self.known=[NSMutableSet set];
  self.item=[NSStatusBar.systemStatusBar statusItemWithLength:NSVariableStatusItemLength];
@@ -391,7 +420,7 @@ static BOOL confirmedProfile(Display d,NSData *data,NSDictionary *saved){
 -(void)menuNeedsUpdate:(NSMenu *)menu{
  [menu removeAllItems];
  if(self.pending){button(menu,L(@"Waiting for confirmation…"),nil);return;}
- button(menu,@"DisplayKit   /   0.4.1 beta",nil);
+ button(menu,@"DisplayKit   /   0.4.2 beta",nil);
  for(NSNumber *num in screens()){
   Display d=num.unsignedIntValue;
   [self displayMenu:section(menu,fmt(@"%@  ·  %u",nameOf(d),d)) display:d];
@@ -461,6 +490,7 @@ static BOOL confirmedProfile(Display d,NSData *data,NSDictionary *saved){
    });
   }else if(automatic)button(autoMenu,L(@"Trigger registered with macOS"),nil);
   if(saved.count)button(autoMenu,L(@"Apply Now and Quit"),^{
+   if(![self canQuit])return;
    NSTask *worker=[NSTask new];
    worker.executableURL=NSBundle.mainBundle.executableURL;worker.arguments=@[@"--apply-profiles"];
    NSError *err=nil;
@@ -492,7 +522,7 @@ static BOOL confirmedProfile(Display d,NSData *data,NSDictionary *saved){
   [NSApp activateIgnoringOtherApps:YES];
   [NSApp orderFrontStandardAboutPanel:nil];
  });
- button(menu,L(@"Quit DisplayKit"),^{[self.preview stop];[NSApp terminate:nil];});
+ button(menu,L(@"Quit DisplayKit"),^{[self quitWithoutApplying];});
 }
 @end
 static OSStatus hotkey(EventHandlerCallRef handler,EventRef event,void *context){

@@ -175,3 +175,6 @@
 "● Changes not saved" = "● Cambios sin guardar";
 "Import and test an EDID to save a profile." = "Importa y prueba un EDID para guardar un perfil.";
 "The current mode is already saved." = "El modo actual ya está guardado.";
+"Quit DisplayKit?" = "¿Salir de DisplayKit?";
+"Virtual displays created by DisplayKit will disconnect. Windows may move to another display." = "Las pantallas virtuales creadas por DisplayKit se desconectarán. Es posible que las ventanas pasen a otra pantalla.";
+"Quit without saving or applying profiles." = "Salir sin guardar ni aplicar perfiles.";

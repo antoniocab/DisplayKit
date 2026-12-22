@@ -1,6 +1,6 @@
 <p align="center"><img src="Resources/DisplayKit.png" width="104" alt="Icono de DisplayKit"></p>
 
-# DisplayKit · 0.4.1 beta
+# DisplayKit · 0.4.2 beta
 
 [![macOS](https://github.com/antoniocab/DisplayKit/actions/workflows/macOS.yml/badge.svg)](https://github.com/antoniocab/DisplayKit/actions/workflows/macOS.yml) [![MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
@@ -43,6 +43,8 @@ Aparecerá un icono de monitor en la barra superior. Antes de registrar el dispa
 7. En el menú principal activa **Aplicar y salir → Al iniciar sesión y conectar pantallas**. La opción manual **Aplicar ahora y salir** ejecuta los perfiles guardados una vez y cierra la interfaz, incluidas las pantallas virtuales creadas por ella.
 
 Cuando la automatización ya está activa, los perfiles nuevos se incorporan al siguiente evento. La opción de reaplicar solo el EDID al despertar necesita la interfaz abierta y se omite para monitores gestionados por el disparador.
+
+Usa **⏻** junto al engranaje, **Ajustes → Salir de DisplayKit** o **⌘Q** para salir sin guardar ni aplicar perfiles. La automatización sigue registrada. Si hay pantallas virtuales activas, se pide confirmación antes de desconectarlas.
 
 ## Funcionamiento y límites
 
