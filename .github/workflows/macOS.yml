@@ -1,10 +1,13 @@
 name: macOS
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+  pull_request:
 permissions:
   contents: read
 jobs:
   test:
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -14,3 +17,7 @@ jobs:
         run: ./build.sh
       - name: Validar perfiles, binario y distribución
         run: ./Tests/check.sh
+      - name: Verificar compilación arm64
+        run: |
+          clang -arch arm64 -fobjc-arc -Wall -mmacosx-version-min=15.0 -framework Cocoa -framework IOKit -framework ServiceManagement -framework Carbon -framework ScreenCaptureKit -framework AVFoundation -framework CoreMedia -framework QuartzCore Sources/DisplayKit.m -o /tmp/DisplayKit-arm64
+          rm -f /tmp/DisplayKit-arm64
