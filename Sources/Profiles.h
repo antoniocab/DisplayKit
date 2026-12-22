@@ -35,6 +35,9 @@ static BOOL sameMode(NSDictionary *a,NSDictionary *b){
  double x=[a[@"hz"] doubleValue],y=[b[@"hz"] doubleValue];
  return x==y||(x>0&&y>0&&fabs(x-y)<0.02);
 }
+static BOOL sameTarget(NSDictionary *saved,NSData *edid,NSDictionary *mode){
+ return [saved[@"edid"] isEqual:edid]&&sameMode(saved[@"mode"],mode);
+}
 static NSString *modeTitle(NSDictionary *m){
  double hz=[m[@"hz"] doubleValue];
  return fmt(@"%@ × %@ · %@%@",m[@"width"],m[@"height"],hz?fmt(@"%.3f Hz",hz):@"Auto",

@@ -1,6 +1,6 @@
 <p align="center"><img src="Resources/DisplayKit.png" width="104" alt="Icono de DisplayKit"></p>
 
-# DisplayKit · 0.4.0 beta
+# DisplayKit · 0.4.1 beta
 
 [![macOS](https://github.com/antoniocab/DisplayKit/actions/workflows/macOS.yml/badge.svg)](https://github.com/antoniocab/DisplayKit/actions/workflows/macOS.yml) [![MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
@@ -39,12 +39,14 @@ Aparecerá un icono de monitor en la barra superior. Antes de registrar el dispa
 3. En **EDID → Importar perfil .bin** elige un EDID de tu propia unidad. Se comprueban cabecera, longitud, sumas de comprobación e identidad. Al importar otro perfil se retira el ajuste automático anterior para ese monitor.
 4. Pulsa **Probar EDID**. Confirma solo si ves bien la imagen. Si no confirmas en 20 segundos la app intentará revertir el cambio.
 5. Elige el modo deseado en **Resoluciones estándar** o **HiDPI** y confirma. Cada entrada combina resolución y frecuencia. Si aparece «Auto», macOS gestiona la frecuencia.
-6. En **monitor → Aplicar y salir → Guardar modo actual** verifica los valores y guarda. Repite con cada monitor. Para cambiar el modo guardado elige otro y vuelve a guardarlo.
+6. Pulsa **Guardar perfil actual** en el panel principal y confirma. El botón se desactiva si el modo coincide con el perfil. El aviso naranja indica cambios sin guardar. **Aplicar y salir** recupera los perfiles guardados y cierra la interfaz.
 7. En el menú principal activa **Aplicar y salir → Al iniciar sesión y conectar pantallas**. La opción manual **Aplicar ahora y salir** ejecuta los perfiles guardados una vez y cierra la interfaz, incluidas las pantallas virtuales creadas por ella.
 
 Cuando la automatización ya está activa, los perfiles nuevos se incorporan al siguiente evento. La opción de reaplicar solo el EDID al despertar necesita la interfaz abierta y se omite para monitores gestionados por el disparador.
 
 ## Funcionamiento y límites
+
+Al actualizar DisplayKit, abre la app una vez en su ubicación definitiva para que macOS reconozca la nueva compilación del disparador. El agente aplica el modo a la sesión actual, verifica cinco lecturas consecutivas y termina. Se permiten hasta tres intentos de cambio por pantalla en cada ciclo.
 
 - Se comparan fabricante, producto y serie del EDID. Una identidad ambigua o una pantalla en duplicación se omiten. Dos unidades con la misma identidad EDID no admiten perfiles independientes.
 - Se guarda el tamaño lógico, el tamaño del búfer y la frecuencia. El modo debe figurar en la lista de macOS tras aplicar el EDID. Se admite una diferencia inferior a 0,02 Hz por redondeo. La utilidad no genera frecuencias ni fuerza una señal que macOS no enumere.

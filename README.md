@@ -1,6 +1,6 @@
 <p align="center"><img src="Resources/DisplayKit.png" width="104" alt="DisplayKit icon"></p>
 
-# DisplayKit · 0.4.0 beta
+# DisplayKit · 0.4.1 beta
 
 [![macOS](https://github.com/antoniocab/DisplayKit/actions/workflows/macOS.yml/badge.svg)](https://github.com/antoniocab/DisplayKit/actions/workflows/macOS.yml) [![MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
@@ -39,12 +39,14 @@ DisplayKit uses the first supported language in your macOS preferences and defau
 3. Choose **EDID → Import .bin Profile** and select an EDID for your specific unit. DisplayKit checks the header, length, checksums and identity. Importing another profile removes the previous automation rule for this display.
 4. Choose **Test EDID**. Confirm only if the picture looks right. Without confirmation, DisplayKit attempts to revert the change after 20 seconds.
 5. Choose the desired resolution and refresh rate under **Standard Resolutions** or **HiDPI** and confirm. “Auto” means macOS manages the refresh rate.
-6. In the display menu, select **Apply and Quit → Save Current Mode**. Check the values and save. Repeat for each display. To replace a mode, select another one and save again.
+6. Click **Save Current Profile** in the main panel and confirm. The button is disabled when the current mode matches the profile. An orange indicator marks unsaved changes. **Apply and Quit** applies the saved profiles and closes the interface.
 7. In the main menu, enable **Apply and Quit → Apply at Login and on Display Connection**. To run once, choose **Apply Now and Quit**. This closes the menu app and any virtual displays it owns.
 
 With automation enabled, new profiles take effect on the next event. The separate EDID-only wake option requires the menu app to be open and skips displays managed by the trigger.
 
 ## Compatibility and limitations
+
+After updating DisplayKit, open the app once in its final location to refresh the registered worker. The worker applies the mode to the current login session, verifies five consecutive readings and exits. Each pass allows up to three mode changes per display.
 
 - DisplayKit checks EDID vendor, product and serial number. It skips ambiguous matches and mirrored displays. Two displays reporting the same identity cannot have separate profiles.
 - Profiles store logical size, pixel dimensions and refresh rate. The mode must be available in macOS after applying the EDID. A difference of less than 0.02 Hz is allowed for rounding.

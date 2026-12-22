@@ -169,3 +169,9 @@
 "%lu resolutions" = "%lu resolutions";
 "The scaling override will be removed." = "The scaling override will be removed.";
 "The first change saves the original scaling configuration." = "The first change saves the original scaling configuration.";
+"Save Current Profile" = "Save Current Profile";
+"Saved profile" = "Saved profile";
+"No saved profile" = "No saved profile";
+"● Changes not saved" = "● Changes not saved";
+"Import and test an EDID to save a profile." = "Import and test an EDID to save a profile.";
+"The current mode is already saved." = "The current mode is already saved.";

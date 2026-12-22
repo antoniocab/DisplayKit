@@ -1,4 +1,5 @@
 #import <xpc/xpc.h>
+#import <CommonCrypto/CommonDigest.h>
 
 #import "Profiles.h"
 
@@ -21,10 +22,21 @@ static BOOL plistMatchesLabel(NSString *path,NSString *label){
 }
 static BOOL jobEnabled(void){return plistMatchesLabel(jobPath(),jobLabel);}
 static BOOL legacyJobEnabled(void){return plistMatchesLabel(legacyJobPath(),legacyJobLabel);}
+// An ad hoc rebuild can change the code signature without changing the path.
+// Include the binary identity in the existing definition comparison so launchd
+// renews the registration once, when the updated menu app opens.
+static NSString *workerIdentity(NSString *exe){
+ NSData *bytes=[NSData dataWithContentsOfFile:exe options:NSDataReadingMappedIfSafe error:nil];
+ if(!bytes.length||bytes.length>UINT32_MAX)return @"unknown";
+ unsigned char digest[CC_SHA256_DIGEST_LENGTH];
+ CC_SHA256(bytes.bytes,(CC_LONG)bytes.length,digest);
+ return [[NSData dataWithBytes:digest length:sizeof(digest)] base64EncodedStringWithOptions:0];
+}
 static NSDictionary *jobDefinition(NSString *exe){
  NSDictionary *match=@{@"IOProviderClass":@"DCPAVServiceProxy",
    @"IOPropertyMatch":@{@"Location":@"External"},@"IOMatchLaunchStream":@YES};
  return @{@"Label":jobLabel,@"ProgramArguments":@[exe,@"--trigger"],
+   @"EnvironmentVariables":@{@"DISPLAYKIT_WORKER_ID":workerIdentity(exe)},
    @"RunAtLoad":@YES,@"LimitLoadToSessionType":@"Aqua",@"ThrottleInterval":@5,
    @"LaunchEvents":@{@"com.apple.iokit.matching":@{@"displaykit.external":match}}};
 }
@@ -130,13 +142,28 @@ static void reportJob(NSArray *entries){
  [prefs setObject:NSDate.date forKey:@"lastTriggerDate"];
  [prefs synchronize];
 }
+// CGDisplaySetDisplayMode is scoped to the calling process. A launchd worker
+// must commit to the current login session before it can exit.
+static CGError setSessionMode(Display d,id mode){
+ CGDisplayConfigRef config=NULL;
+ CGError error=CGBeginDisplayConfiguration(&config);
+ if(error)return error;
+ error=CGConfigureDisplayWithDisplayMode(config,d,MODE(mode),NULL);
+ if(error){CGCancelDisplayConfiguration(config);return error;}
+ return CGCompleteDisplayConfiguration(config,kCGConfigureForSession);
+}
+
+// Five consecutive samples at 750 ms cover three seconds of stable output.
+// Reserve verification time for the final retry and never extend the worker.
+enum { negotiationSteps=18, stableSamples=5, modeAttempts=3 };
 // Each rule progresses independently during one bounded negotiation window.
 @interface Attempt:NSObject
 @property(copy) NSString *identifier;
 @property(strong) NSDictionary *rule;
 @property(strong) id oldMode;
 @property BOOL wrote,changed,seen,done,failed;
-@property int settle;
+@property int settle,stable,attempts;
+@property Display lastDisplay;
 @property(copy) NSDictionary *status;
 @end
 @implementation Attempt
@@ -150,21 +177,28 @@ static void reportJob(NSArray *entries){
  NSData *data=self.rule[@"edid"];
  NSDictionary *requested=self.rule[@"mode"];
  Display d=findDisplay(data);
+ if(d!=self.lastDisplay){self.stable=0;self.lastDisplay=d;}
  if(!d)return;
  self.seen=YES;
  if(CGDisplayIsInMirrorSet(d)){[self finish:@{@"reason":@"Mirrored · skipped"} failed:NO];return;}
  if(step<self.settle)return;
  NSArray *dev=device(d,data);
  id active=current(d);
- if(!dev||!active)return;
- if(!self.wrote&&!self.changed&&![data isEqual:dev[1]]){
-  if(step>=14)return;
+ if(!dev||!active){self.stable=0;return;}
+ if(![data isEqual:dev[1]]){
+  self.stable=0;
+  if(self.wrote||self.changed||step+3+stableSamples>=negotiationSteps)return;
   IOReturn result=IOAVServiceSetVirtualEDIDMode((__bridge CFTypeRef)dev[0],1,(__bridge CFDataRef)data);
   if(result){[self finish:@{@"error":@(result)} failed:YES];return;}
   self.wrote=YES;self.settle=step+3;return;
  }
- if(sameMode(requested,modeInfo(active))){[self finish:@{@"mode":label(active)} failed:NO];return;}
- if(self.changed||step>=16)return;
+ if(sameMode(requested,modeInfo(active))){
+  self.stable++;
+  if(self.stable>=stableSamples)[self finish:@{@"mode":label(active)} failed:NO];
+  return;
+ }
+ self.stable=0;
+ if(self.attempts>=modeAttempts||step+stableSamples>=negotiationSteps)return;
  id best=nil;double distance=INFINITY;
  for(id m in modes(d)){
   NSDictionary *candidate=modeInfo(m);
@@ -172,8 +206,13 @@ static void reportJob(NSArray *entries){
   double delta=fabs([requested[@"hz"] doubleValue]-[candidate[@"hz"] doubleValue]);
   if(delta<distance){best=m;distance=delta;}
  }
- if(best&&!CGDisplaySetDisplayMode(d,MODE(best),NULL)){
-  self.oldMode=active;self.changed=YES;
+ if(best){
+  self.attempts++;
+  if(!setSessionMode(d,best)){
+   if(!self.changed)self.oldMode=active;
+   self.changed=YES;
+  }
+  self.settle=step+1;
  }
 }
 -(void)timeout{
@@ -183,7 +222,12 @@ static void reportJob(NSArray *entries){
  Display d=findDisplay(data);
  NSArray *dev=device(d,data);
  if(dev&&!CGDisplayIsInMirrorSet(d)){
-  if(self.changed&&self.oldMode)CGDisplaySetDisplayMode(d,MODE(self.oldMode),NULL);
+  if(self.changed&&self.oldMode){
+   // A reconnect may have invalidated the previous CoreGraphics mode object.
+   for(id m in modes(d))if(sameMode(modeInfo(m),modeInfo(self.oldMode))){
+    setSessionMode(d,m);break;
+   }
+  }
   if(self.wrote)IOAVServiceSetVirtualEDIDMode((__bridge CFTypeRef)dev[0],0,NULL);
  }
  [self finish:@{@"reason":@"Mode not confirmed · check the connection"} failed:YES];
@@ -196,7 +240,7 @@ static int applyProfiles(BOOL background){
  for(NSString *k in all){
   Attempt *a=[Attempt new];a.identifier=k;a.rule=all[k];[attempts addObject:a];
  }
- for(int step=0;step<18;step++){@autoreleasepool{
+ for(int step=0;step<negotiationSteps;step++){@autoreleasepool{
   [NSThread sleepForTimeInterval:step==0?1.5:.75];
   if(background&&!jobEnabled()&&!legacyJobEnabled())return 0;
   NSDictionary *latest=rules();

@@ -169,3 +169,9 @@
 "%lu resolutions" = "%lu resoluciones";
 "The scaling override will be removed." = "Se eliminará el perfil de escalado.";
 "The first change saves the original scaling configuration." = "El primer cambio guarda el escalado original.";
+"Save Current Profile" = "Guardar perfil actual";
+"Saved profile" = "Perfil guardado";
+"No saved profile" = "Sin perfil guardado";
+"● Changes not saved" = "● Cambios sin guardar";
+"Import and test an EDID to save a profile." = "Importa y prueba un EDID para guardar un perfil.";
+"The current mode is already saved." = "El modo actual ya está guardado.";

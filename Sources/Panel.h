@@ -340,6 +340,45 @@ static NSImage *displayArt(CGFloat aspect,BOOL laptop,BOOL virtualDisplay){
  slider.frame=NSMakeRect(20,self.y,328,30);slider.continuous=NO;
  slider.accessibilityLabel=L(@"Dimming");[self.canvas addSubview:slider];self.y+=35;
 }
+-(void)saveProfile:(NSButton *)sender{
+ Display d=self.selected;
+ if(!sender.enabled||controller.pending)return;
+ if(CGDisplayIsOnline(d)&&[key(d) isEqual:self.displayKey])[controller saveTarget:d];
+ [self reload];
+}
+-(void)profileControls:(Display)d{
+ NSString *identifier=ruleKey(d);
+ NSDictionary *saved=identifier?rules()[identifier]:nil;
+ NSDictionary *mode=modeInfo(current(d));
+ NSData *edid=profile(d);
+ BOOL ready=confirmedProfile(d,edid,saved);
+ BOOL matchesSaved=sameTarget(saved,edid,mode);
+ BOOL changed=saved&&validMode(mode)&&!matchesSaved;
+ NSString *title=saved?L(@"Saved profile"):L(@"No saved profile");
+ [self text:title frame:NSMakeRect(20,self.y,160,19) size:12 bold:YES];
+ if(changed){
+  NSTextField *warning=[self text:L(@"● Changes not saved") frame:NSMakeRect(177,self.y,171,19) size:12 bold:YES];
+  warning.alignment=NSTextAlignmentRight;warning.textColor=NSColor.systemOrangeColor;
+ }
+ self.y+=19;
+ NSDictionary *summary=saved?saved[@"mode"]:mode;
+ NSString *detail=(saved||ready)&&validMode(summary)
+  ?fmt(@"%@ · %@%@",sizeTitle(summary),rateText([summary[@"hz"] doubleValue]),scaledMode(summary)?@" · HiDPI":@"")
+  :L(@"Import and test an EDID to save a profile.");
+ [self text:detail frame:NSMakeRect(20,self.y,328,19) size:12 bold:NO].textColor=NSColor.secondaryLabelColor;
+ self.y+=20;
+ NSButton *save=[NSButton buttonWithTitle:L(@"Save Current Profile") image:glyph(@"square.and.arrow.down")
+                                   target:self action:@selector(saveProfile:)];
+ save.bezelStyle=NSBezelStyleRounded;save.controlSize=NSControlSizeLarge;
+ save.frame=NSMakeRect(14,self.y,340,40);
+ save.enabled=ready&&validMode(mode)&&!matchesSaved&&!CGDisplayIsInMirrorSet(d);
+ if(!ready)save.toolTip=L(@"Import the EDID and confirm it with Test EDID before saving.");
+ else if(matchesSaved)save.toolTip=L(@"The current mode is already saved.");
+ else if(!save.enabled)save.toolTip=L(@"Connect one uniquely identifiable display in extended mode.");
+ else save.toolTip=modeTitle(mode);
+ save.accessibilityHelp=save.toolTip;
+ [self.canvas addSubview:save];self.y+=45;
+}
 -(void)header:(NSString *)title{
  __weak DKPanel *weak=self;
  BOOL back=self.path.count>0;
@@ -399,7 +438,7 @@ static NSImage *displayArt(CGFloat aspect,BOOL laptop,BOOL virtualDisplay){
   [self navigate:L(@"Keyboard Shortcuts") symbol:@"keyboard"];
   [self line];
   [self row:L(@"About DisplayKit") symbol:@"info.circle" next:NO action:^{[weak execute:[root itemWithTitle:L(@"About DisplayKit")]];}];
-  [self note:@"DisplayKit 0.4.0 beta · © antoniocab · MIT"];
+  [self note:@"DisplayKit 0.4.1 beta · © antoniocab · MIT"];
   [self row:@"GitHub" symbol:@"link" next:NO action:^{[NSWorkspace.sharedWorkspace openURL:[NSURL URLWithString:@"https://github.com/antoniocab/DisplayKit"]];}];
   [self row:L(@"Report an Issue") symbol:@"ladybug" next:NO action:^{[NSWorkspace.sharedWorkspace openURL:[NSURL URLWithString:@"https://github.com/antoniocab/DisplayKit/issues/new/choose"]];}];
  }else if(!title){
@@ -415,6 +454,7 @@ static NSImage *displayArt(CGFloat aspect,BOOL laptop,BOOL virtualDisplay){
   [self navigate:L(@"Automation") symbol:@"bolt"];
   [self navigate:L(@"More Options") symbol:@"ellipsis.circle"];
   [self line];
+  if([display itemWithTitle:L(@"Apply and Quit")])[self profileControls:d];
   NSMenuItem *apply=[automation itemWithTitle:L(@"Apply Now and Quit")];
   DKButton *primary=[self make:apply?L(@"Apply and Quit"):L(@"Configure Apply and Quit") icon:nil frame:NSMakeRect(16,self.y,336,42) action:^{
    if(apply)[weak execute:apply];

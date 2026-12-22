@@ -12,6 +12,7 @@ typedef void (^Action)(void);
 @property(strong) DKPanel *panel;
 @property(strong) NSMutableSet *edidErrors;
 -(void)run:(NSMenuItem *)item;
+-(void)saveTarget:(Display)d;
 -(void)mode:(id)mode display:(Display)d;
 -(void)shade:(Display)d opacity:(double)alpha warm:(BOOL)warm;
 @property BOOL pending;
@@ -45,6 +46,9 @@ static NSData *profile(Display d){
 }
 static NSString *edidAutoKey(Display d){return fmt(@"auto.%@",key(d));}
 static NSString *tested(Display d){return fmt(@"tested.%@",key(d));}
+static BOOL confirmedProfile(Display d,NSData *data,NSDictionary *saved){
+ return data&&([data isEqual:[prefs dataForKey:tested(d)]]||[data isEqual:saved[@"edid"]]);
+}
 #import "Panel.h"
 @implementation Controller
 -(void)run:(NSMenuItem *)i{
@@ -151,7 +155,7 @@ static NSString *tested(Display d){return fmt(@"tested.%@",key(d));}
  NSData *p=profile(d);
  NSString *identifier=identity(p);
  NSDictionary *existing=identifier?rules()[identifier]:nil;
- if(!p||(![p isEqual:[prefs dataForKey:tested(d)]]&&![p isEqual:existing[@"edid"]])){
+ if(!confirmedProfile(d,p,existing)){
   notice(L(@"Import the EDID and confirm it with Test EDID before saving."));return;
  }
  if(findDisplay(p)!=d||CGDisplayIsInMirrorSet(d)||!device(d,p)){
@@ -164,7 +168,8 @@ static NSString *tested(Display d){return fmt(@"tested.%@",key(d));}
   jobEnabled()?L(@"Automation is already enabled."):L(@"To automate this, enable Apply at Login and on Display Connection in the Apply and Quit menu."));
  [a addButtonWithTitle:L(@"Save")];[a addButtonWithTitle:L(@"Cancel")];
  if([a runModal]!=NSAlertFirstButtonReturn)return;
- if(findDisplay(p)!=d||!sameMode(mode,modeInfo(current(d)))||!device(d,p)){
+ if(findDisplay(p)!=d||CGDisplayIsInMirrorSet(d)||!sameMode(mode,modeInfo(current(d)))||!device(d,p)||
+    ![p isEqual:profile(d)]||![(existing?:@{}) isEqual:(rules()[identifier]?:@{})]){
   notice(L(@"The connection or display mode changed. Try again."));return;
  }
  if(!storeRule(identifier,@{@"name":nameOf(d),@"edid":p,@"mode":mode})){
@@ -386,7 +391,7 @@ static NSString *tested(Display d){return fmt(@"tested.%@",key(d));}
 -(void)menuNeedsUpdate:(NSMenu *)menu{
  [menu removeAllItems];
  if(self.pending){button(menu,L(@"Waiting for confirmation…"),nil);return;}
- button(menu,@"DisplayKit   /   0.4.0 beta",nil);
+ button(menu,@"DisplayKit   /   0.4.1 beta",nil);
  for(NSNumber *num in screens()){
   Display d=num.unsignedIntValue;
   [self displayMenu:section(menu,fmt(@"%@  ·  %u",nameOf(d),d)) display:d];
