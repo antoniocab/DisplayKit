@@ -1,6 +1,6 @@
 <p align="center"><img src="Resources/DisplayKit.png" width="104" alt="Icono de DisplayKit"></p>
 
-# DisplayKit · 0.3.1 beta
+# DisplayKit · 0.4.0 beta
 
 [![macOS](https://github.com/antoniocab/DisplayKit/actions/workflows/macOS.yml/badge.svg)](https://github.com/antoniocab/DisplayKit/actions/workflows/macOS.yml) [![MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
@@ -61,6 +61,16 @@ Puedes quitar un perfil incluso sin conectar el monitor desde el menú principal
 ## Privacidad
 
 Los perfiles se guardan en `~/Library/Application Support/DisplayKit/Profiles.plist`. Las preferencias locales también pueden contener EDID importados y confirmados. Usa **Olvidar perfil importado** para retirarlos. No publiques estos archivos ni vuelques los datos de identificación del monitor en incidencias. Ninguna compilación necesita incluir un EDID personal.
+
+## HiDPI avanzado
+
+En **Opciones de pantalla → HiDPI avanzado**, marca las resoluciones lógicas que quieras solicitar. Para añadir otra, introduce el ancho y el alto en números enteros y pulsa **Añadir**. Desmarca una entrada para quitarla. Las casillas indican qué se pide en el perfil. «Disponible» y las frecuencias reflejan los modos que macOS ofrece ahora.
+
+1. Pulsa **Aplicar escalado**, revisa el resumen y autoriza el cambio como administrador. Afecta a todas las unidades del mismo fabricante y modelo en este Mac, para todos los usuarios.
+2. Reconecta el monitor y abre el panel. Si hace falta, reinicia. Activa HiDPI y elige una resolución y una frecuencia disponibles. macOS puede omitir algunos modos.
+3. Para volver atrás, abre el editor y pulsa **Deshacer último cambio** o **Restaurar original**. Revisa las casillas y pulsa **Aplicar escalado**. Si no puedes conectar el monitor, usa **Ajustes → Pantallas → Restaurar escalado original** desde otra pantalla. Reconecta el monitor tras restaurar.
+
+El perfil original es el que existía antes de la primera edición con DisplayKit. Si no existía, restaurar elimina el perfil añadido. Los cambios de escalado persisten al cerrar o eliminar la app. Restaura antes de desinstalar. La configuración de escalado y las copias se guardan en `/Library/Displays/Contents/Resources/Overrides` y `/Library/Displays/.DisplayKit`. DisplayKit solo edita perfiles de escalado compatibles. Conserva los que contienen un EDID u otros ajustes. El escalado no modifica el EDID ni el modo guardado en «Aplicar y salir».
 
 ## HiDPI y vídeo
 

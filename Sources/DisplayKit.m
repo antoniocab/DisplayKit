@@ -3,11 +3,17 @@
 #import "Virtual.h"
 #import "Preview.h"
 typedef void (^Action)(void);
+@class DKPanel;
 @interface Controller:NSObject<NSMenuDelegate>
 @property(strong) NSStatusItem *item;
 @property(strong) NSMutableDictionary *virtuals,*shades,*awake;
 @property(strong) NSMutableSet *known;
 @property(strong) Preview *preview;
+@property(strong) DKPanel *panel;
+@property(strong) NSMutableSet *edidErrors;
+-(void)run:(NSMenuItem *)item;
+-(void)mode:(id)mode display:(Display)d;
+-(void)shade:(Display)d opacity:(double)alpha warm:(BOOL)warm;
 @property BOOL pending;
 @property unsigned serial;
 @end
@@ -39,6 +45,7 @@ static NSData *profile(Display d){
 }
 static NSString *edidAutoKey(Display d){return fmt(@"auto.%@",key(d));}
 static NSString *tested(Display d){return fmt(@"tested.%@",key(d));}
+#import "Panel.h"
 @implementation Controller
 -(void)run:(NSMenuItem *)i{
  Action block=i.representedObject;
@@ -50,7 +57,9 @@ static NSString *tested(Display d){return fmt(@"tested.%@",key(d));}
  self.item=[NSStatusBar.systemStatusBar statusItemWithLength:NSVariableStatusItemLength];
  self.item.button.image=[NSImage imageWithSystemSymbolName:@"display" accessibilityDescription:@"DisplayKit"];
  self.item.button.imagePosition=NSImageOnly;
- self.item.menu=[NSMenu new];self.item.menu.delegate=self;
+ self.edidErrors=[NSMutableSet set];
+ self.panel=[DKPanel new];
+ self.item.button.target=self.panel;self.item.button.action=@selector(toggle:);
  [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(refresh:) name:NSApplicationDidChangeScreenParametersNotification object:nil];
  for(NSString *n in @[NSWorkspaceDidWakeNotification,NSWorkspaceScreensDidWakeNotification])
   [NSWorkspace.sharedWorkspace.notificationCenter addObserver:self selector:@selector(wake:) name:n object:nil];
@@ -100,6 +109,8 @@ static NSString *tested(Display d){return fmt(@"tested.%@",key(d));}
    }
   }
  }
+ if(self.panel.popover.shown)[self.panel reload];
+ if(self.panel.settingsPanel.preferences.visible)[self.panel.settingsPanel reload];
  [self.known intersectSet:connected];
  for(NSString *k in self.awake.allKeys)
   if(![connected containsObject:k]||![prefs boolForKey:fmt(@"awake.%@",k)]){
@@ -178,7 +189,8 @@ static NSString *tested(Display d){return fmt(@"tested.%@",key(d));}
  if(!dev||(on&&!p)){notice(L(@"Could not identify a unique compatible external connection."));return;}
  id av=dev[0];
  IOReturn r=IOAVServiceSetVirtualEDIDMode((__bridge CFTypeRef)av,on,(__bridge CFDataRef)p);
- if(r){notice(fmt(L(@"EDID error 0x%x."),r));return;}
+ if(r){[self.edidErrors addObject:key(d)];notice(fmt(L(@"EDID error 0x%x."),r));return;}
+ [self.edidErrors removeObject:key(d)];
  if(on){
   [prefs setBool:NO forKey:autoName];
   if([self confirm:L(@"Keep this temporary EDID?") undo:^BOOL{
@@ -287,6 +299,9 @@ static NSString *tested(Display d){return fmt(@"tested.%@",key(d));}
  }
 }
 -(void)displayMenu:(NSMenu *)m display:(Display)d{
+ if(!CGDisplayIsBuiltin(d)&&!self.virtuals[@(d)]&&CGDisplayVendorNumber(d)&&CGDisplayModelNumber(d)){
+  button(m,L(@"Advanced HiDPI"),^{[[DKScalingEditor new] edit:d];});
+ }
  [self modeMenu:m display:d];
  if(!CGDisplayIsBuiltin(d)&&!self.virtuals[@(d)]){
   [self edidMenu:section(m,@"EDID") display:d];
@@ -371,7 +386,7 @@ static NSString *tested(Display d){return fmt(@"tested.%@",key(d));}
 -(void)menuNeedsUpdate:(NSMenu *)menu{
  [menu removeAllItems];
  if(self.pending){button(menu,L(@"Waiting for confirmation…"),nil);return;}
- button(menu,@"DisplayKit   /   0.3.1 beta",nil);
+ button(menu,@"DisplayKit   /   0.4.0 beta",nil);
  for(NSNumber *num in screens()){
   Display d=num.unsignedIntValue;
   [self displayMenu:section(menu,fmt(@"%@  ·  %u",nameOf(d),d)) display:d];
@@ -383,6 +398,11 @@ static NSString *tested(Display d){return fmt(@"tested.%@",key(d));}
   NSString *k=fmt(@"layout.%u",i);
   if([prefs dictionaryForKey:k])button(layouts,fmt(L(@"Apply Profile %u   ⌃⌥⌘%u"),i,i),^{[self loadSlot:i];});
   button(layouts,fmt(L(@"Save Desktop to Profile %u"),i),^{
+   if([prefs dictionaryForKey:k]){
+    NSAlert *alert=[NSAlert new];alert.messageText=fmt(L(@"Replace profile %u?"),i);
+    [alert addButtonWithTitle:L(@"Cancel")];[alert addButtonWithTitle:L(@"Replace Profile")];
+    if([alert runModal]!=NSAlertSecondButtonReturn)return;
+   }
    NSDictionary *data=[self snapshot];
    if(data)[prefs setObject:data forKey:k];else notice(L(@"Displays must be uniquely identifiable and in extended mode."));
   });

@@ -1,6 +1,7 @@
 #define DISPLAYKIT_TESTS 1
 #import "../Sources/Hardware.h"
 #import "../Sources/Profiles.h"
+#import "../Sources/ModePicker.h"
 #include <assert.h>
 
 // Substitute display I/O only. Run the actual state machine without changing the desktop.
@@ -75,6 +76,15 @@ static Attempt *attempt(NSData *p,NSDictionary *target){
 int main(void){@autoreleasepool{
  NSData *x=sample(1),*y=sample(2);
  NSDictionary *normal=mode(1920,1080,1,60),*high=mode(2560,1440,1,144),*scaled=mode(1920,1080,2,59.94);
+ NSArray *sampleModes=@[high,normal,scaled,mode(1920,1080,2,60),normal,mode(2560,1440,1,60),@{}];
+ assert([rateText(143.993) isEqual:@"144 Hz"]&&[rateText(0) isEqual:@"Auto"]);
+ assert([rateText(59.94) isEqual:@"59.94 Hz"]);
+ NSArray *rates=choices(sampleModes,scaled,YES,YES);
+ assert(rates.count==2&&[rates.lastObject isEqual:scaled]);
+ NSArray *sizes=choices(sampleModes,high,NO,NO);
+ assert(sizes.count==2&&[sizes.firstObject isEqual:high]);
+ assert([densityTarget(sizes,scaled) isEqual:normal]);
+ assert(!densityTarget(@[],normal));
  assert(sameMode(high,mode(2560,1440,1,143.993)));
  assert(!sameMode(scaled,mode(1920,1080,2,60)));
  assert(!sameMode(normal,mode(1920,1080,2,60)));

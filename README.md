@@ -1,6 +1,6 @@
 <p align="center"><img src="Resources/DisplayKit.png" width="104" alt="DisplayKit icon"></p>
 
-# DisplayKit · 0.3.1 beta
+# DisplayKit · 0.4.0 beta
 
 [![macOS](https://github.com/antoniocab/DisplayKit/actions/workflows/macOS.yml/badge.svg)](https://github.com/antoniocab/DisplayKit/actions/workflows/macOS.yml) [![MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
@@ -61,6 +61,16 @@ Remove saved profiles from the main **Apply and Quit** menu even when the displa
 ## Privacy
 
 Profiles are stored in `~/Library/Application Support/DisplayKit/Profiles.plist`. Imported and confirmed EDIDs can also appear in local preferences. Use **Forget Imported Profile** to remove them. Keep these files and monitor identifiers out of public issues. Builds do not require personal EDIDs.
+
+## Advanced HiDPI
+
+Open **Display Options → Advanced HiDPI** and check the logical sizes you want to request. To add another size, enter its width and height in whole numbers and click **Add**. Uncheck an entry to remove it. Checkboxes represent scaling requests. Availability and refresh rates reflect the modes macOS currently offers.
+
+1. Click **Apply Scaling**, review the changes and authorize as an administrator. This affects all displays of the same vendor and model for all users on this Mac.
+2. Reconnect the display and reopen the panel. Restart if needed. Enable HiDPI and select an available size and refresh rate. macOS may omit some modes.
+3. To roll back, choose **Undo Last Change** or **Restore Original** in the editor. Review the selection and click **Apply Scaling**. For a disconnected monitor, use **Settings → Displays → Restore Original Scaling** from another display. Reconnect after restoring.
+
+The original is the profile present before the first edit in DisplayKit. If there was none, restoring removes the added override. Changes persist after quitting or deleting the app. Restore before uninstalling. Scaling files and backups live under `/Library/Displays/Contents/Resources/Overrides` and `/Library/Displays/.DisplayKit`. DisplayKit only edits compatible scaling-only files. Profiles with EDID or other settings are left alone. Scaling leaves EDID and saved Apply and Quit modes unchanged.
 
 ## Other features
 

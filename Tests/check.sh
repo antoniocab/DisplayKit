@@ -23,6 +23,8 @@ done
 if find "$app" -iname '*.bin' | grep -q .; then exit 1;fi
 clang -fobjc-arc -framework Cocoa -framework IOKit -framework ServiceManagement -framework Carbon Tests/Profiles.m -o "$tmp/profiles"
 "$tmp/profiles" "$tmp"
+clang -fobjc-arc -framework Cocoa -framework IOKit -framework ServiceManagement -framework Carbon Tests/Scaling.m -o "$tmp/scaling"
+"$tmp/scaling" "$tmp"
 plutil -lint Resources/*.lproj/Localizable.strings
 clang -fobjc-arc -framework Foundation Tests/Language.m -o "$tmp/language"
 cp -R "$app/Contents/Resources/"*.lproj "$tmp/"
