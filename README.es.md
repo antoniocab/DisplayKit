@@ -1,44 +1,57 @@
-<p align="center"><img src="Resources/DisplayKit.png" width="104" alt="Icono de DisplayKit"></p>
+<p align="center"><img src="Resources/DisplayKit.png" width="100" alt="DisplayKit"></p>
+<h1 align="center">DisplayKit</h1>
+<p align="center">Gestiona HiDPI, frecuencias de refresco y perfiles EDID desde la barra de menús de macOS. Usa el Modo Papel en una pantalla y conserva el color en las demás.</p>
 
-# DisplayKit · 0.5.0 beta
+<p align="center">
+  <a href="https://github.com/antoniocab/DisplayKit/releases/tag/v0.5.0-beta"><img alt="Versión" src="https://img.shields.io/github/v/release/antoniocab/DisplayKit?include_prereleases&amp;label=versi%C3%B3n&amp;color=6554cb"></a>
+  <a href="https://github.com/antoniocab/DisplayKit/releases"><img alt="Descargas totales" src="https://img.shields.io/github/downloads/antoniocab/DisplayKit/total?label=descargas&amp;color=167959"></a>
+  <img alt="macOS 15+ · Apple silicon" src="https://img.shields.io/badge/macOS_15%2B-Apple_silicon-374151">
+  <a href="https://github.com/antoniocab/DisplayKit/actions/workflows/macOS.yml"><img alt="CI" src="https://github.com/antoniocab/DisplayKit/actions/workflows/macOS.yml/badge.svg"></a>
+  <a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/licencia-MIT-blue"></a>
+</p>
 
-[![macOS](https://github.com/antoniocab/DisplayKit/actions/workflows/macOS.yml/badge.svg)](https://github.com/antoniocab/DisplayKit/actions/workflows/macOS.yml) [![MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+<p align="center">
+  <a href="https://github.com/antoniocab/DisplayKit/releases/download/v0.5.0-beta/DisplayKit-0.5.0-beta-macOS-arm64.zip"><img alt="Descargar DisplayKit 0.5.0 beta (ZIP · arm64)" src="https://img.shields.io/badge/Descargar_DisplayKit-0.5.0_beta_%C2%B7_ZIP-2563eb?style=for-the-badge&amp;logo=apple"></a>
+</p>
+<p align="center">
+  <a href="README.md">English</a> · <a href="README.es.md">Español</a> · <a href="https://github.com/antoniocab/DisplayKit/releases/tag/v0.5.0-beta">Novedades</a> · <a href="#roadmap">Roadmap</a> · <a href="https://github.com/antoniocab/DisplayKit/issues/new/choose">Comunicar un problema</a>
+</p>
 
-[English](README.md) · [Español](README.es.md) · [Cómo contribuir](CONTRIBUTING.md#contribuir-a-displaykit) · [Comunicar un problema](https://github.com/antoniocab/DisplayKit/issues/new/choose)
+<p align="center"><img src="docs/images/panels-es.jpg" width="740" alt="Menú de DisplayKit con los controles de HiDPI y frecuencia junto al panel de Modo Papel"></p>
+
+## Instalar en el Mac
+
+1. [Descarga el ZIP de la 0.5.0 beta](https://github.com/antoniocab/DisplayKit/releases/download/v0.5.0-beta/DisplayKit-0.5.0-beta-macOS-arm64.zip) para **Apple Silicon con macOS 15 o posterior**. La app tiene firma ad hoc y Apple no la ha notarizado.
+2. Cierra la versión anterior, descomprime el ZIP y mueve **DisplayKit.app** a Aplicaciones. Ábrela una vez desde ahí para actualizar cualquier automatización existente.
+3. Pulsa el icono del monitor en la barra de menús y elige una pantalla. Puedes probar el **Modo Papel** o cambiar la resolución y la frecuencia sin importar un EDID.
 
 DisplayKit usa el primer idioma compatible de macOS. En **Idioma** puedes elegir **Español**, **English** o **Usar idioma del sistema**. El cambio se ve al volver a abrir el menú. Si el sistema no tiene ninguno de los dos idiomas, se utiliza el inglés.
 
-Utilidad de barra de menús para macOS. Guarda un EDID y un modo de vídeo por monitor externo y vuelve a aplicarlos al iniciar sesión o conectar una pantalla. El proceso de ajuste termina al finalizar y macOS espera la siguiente conexión.
+## Funciones
 
-**Experimental.** Pensada para Apple Silicon. El proyecto compila para macOS 15 o posterior. El EDID virtual y las pantallas virtuales usan API privadas que pueden cambiar. La app se firma localmente y no está notarizada.
+| Función | Qué puedes hacer |
+| --- | --- |
+| [Modo Papel](#modo-papel) | Aplica un filtro de lectura a una pantalla y conserva el color en las demás. |
+| [HiDPI avanzado](#hidpi-avanzado) | Solicita resoluciones lógicas adicionales y restaura el escalado original. |
+| [Perfiles EDID](#configurar-un-monitor) | Exporta el EDID actual, prueba otro y guárdalo junto al modo de vídeo. |
+| [Aplicar y salir](#configurar-un-monitor) | Recupera los modos guardados al iniciar sesión o conectar el monitor. El proceso termina tras verificarlos. |
+| [Perfiles de escritorio](#hidpi-y-vídeo) | Recupera la disposición del escritorio extendido con un atajo. |
+| [Pantallas virtuales](#hidpi-y-vídeo) | Crea un escritorio virtual y duplícalo en otra pantalla. |
+| [Vídeo flotante](#hidpi-y-vídeo) | Mantén una ventana, región o pantalla completa a la vista sobre el escritorio. |
+
+**Compatibilidad de la beta.** Los ajustes de EDID, las pantallas virtuales y los filtros avanzados usan API privadas de macOS. Su funcionamiento puede cambiar con las actualizaciones del sistema. Consulta [Funcionamiento y límites](#funcionamiento-y-límites) antes de activar la automatización.
 
 ## Modo Papel
+
+La misma carta de prueba con los seis ajustes predeterminados. Compara los círculos de colores y la escala de grises para ver cómo cambia el contraste.
+
+![Papel, Color, Atardecer, Ámbar, Brasa y Rojo](docs/images/filters-es.jpg)
 
 Elige una pantalla en la barra de menús, abre **Modo Papel** y selecciona Papel, Color, Atardecer, Ámbar, Brasa o Rojo. Ajusta la calidez, la atenuación, la textura de algodón, la escala de grises y el acabado mate de cada modo. Pulsa **Restablecer este ajuste** para recuperar los valores iniciales o **Desactivado** para quitar el efecto y el horario de esa pantalla.
 
 - El **Horario diario** permite elegir cuatro franjas. Ordena las horas de menor a mayor. Al seleccionar un modo manualmente se desactiva el horario.
 - Pulsa **⌃⌥⌘Esc** para pausar los efectos en todas las pantallas y vuelve a pulsarlo para reanudarlos. Puedes cambiar o desactivar el atajo. Al salir se quitan los efectos y se detiene el horario. Al abrir la app se recuperan tus ajustes.
 - Cada pantalla debe poder identificarse de forma inequívoca y estar fuera de un grupo de duplicación. Los filtros experimentales usan API privadas de QuartzCore. Si no están disponibles, DisplayKit ofrece un tinte básico sin escala de grises. El modo Papel no captura la pantalla ni modifica el EDID, los perfiles ICC o el modo de vídeo.
-
-## Obtener el código
-
-Clona el repositorio y entra en la carpeta del proyecto.
-
-```sh
-git clone https://github.com/antoniocab/DisplayKit.git
-cd DisplayKit
-```
-
-## Compilar
-
-Con las herramientas de línea de comandos de Xcode instaladas, ejecuta desde la raíz del proyecto
-
-```sh
-./build.sh
-open build/DisplayKit.app
-```
-
-Aparecerá un icono de monitor en la barra superior. Antes de registrar el disparador deja la app en su ubicación definitiva. Cierra la versión anterior antes de abrir una compilación nueva.
 
 ## Configurar un monitor
 
@@ -64,16 +77,6 @@ Al actualizar DisplayKit, abre la app una vez en su ubicación definitiva para q
 - El menú muestra la última comprobación. El agente intenta revertir los cambios si no puede confirmar el modo. Una lectura correcta de macOS no garantiza una imagen visible.
 - El flujo original se probó en un Mac M4 con un LG UltraGear a 2560 × 1440 y 144 Hz. Las pruebas de varios perfiles de la versión 0.3 son simuladas. Se agradecen informes con otras configuraciones.
 
-## Recuperar la imagen y desinstalar
-
-Si pierdes la señal, usa la pantalla integrada para desactivar **Aplicar y salir → Al iniciar sesión y conectar pantallas** antes de reconectar el cable. Selecciona **EDID → Restaurar EDID y apagar automatización** en el monitor afectado. DisplayKit aplica un EDID temporal y no escribe en la memoria del monitor.
-
-Puedes quitar un perfil incluso sin conectar el monitor desde el menú principal **Aplicar y salir**. Quitar el último perfil retira el agente. Antes de mover o borrar la aplicación desactiva la automatización y, si procede, el inicio de la interfaz al iniciar sesión.
-
-## Privacidad
-
-Los perfiles se guardan en `~/Library/Application Support/DisplayKit/Profiles.plist`. Las preferencias locales también pueden contener EDID importados y confirmados. Usa **Olvidar perfil importado** para retirarlos. No publiques estos archivos ni vuelques los datos de identificación del monitor en incidencias. Ninguna compilación necesita incluir un EDID personal.
-
 ## HiDPI avanzado
 
 En **Opciones de pantalla → HiDPI avanzado**, marca las resoluciones lógicas que quieras solicitar. Para añadir otra, introduce el ancho y el alto en números enteros y pulsa **Añadir**. Desmarca una entrada para quitarla. Las casillas indican qué se pide en el perfil. «Disponible» y las frecuencias reflejan los modos que macOS ofrece ahora.
@@ -90,6 +93,48 @@ El perfil original es el que existía antes de la primera edición con DisplayKi
 - Los perfiles guardan posiciones y modos del escritorio extendido. Los atajos opcionales son Control + Opción + Comando + 1, 2 o 3. Se requiere el mismo conjunto de pantallas.
 - Vídeo flotante usa ScreenCaptureKit y necesita permiso de grabación de pantalla. Procesa localmente una pantalla, una región o una ventana, con un máximo de 1920 píxeles en el lado largo. El menú permite girar, invertir, estirar o ampliar el vídeo. No graba archivos ni transmite por red.
 - La atenuación y el tono cálido usan capas de color. No modifican la retroiluminación ni calibran el panel. El inicio automático, los atajos y la prevención del reposo son opcionales.
+
+## Recuperar la imagen y desinstalar
+
+Si pierdes la señal, usa la pantalla integrada para desactivar **Aplicar y salir → Al iniciar sesión y conectar pantallas** antes de reconectar el cable. Selecciona **EDID → Restaurar EDID y apagar automatización** en el monitor afectado. DisplayKit aplica un EDID temporal y no escribe en la memoria del monitor.
+
+Puedes quitar un perfil incluso sin conectar el monitor desde el menú principal **Aplicar y salir**. Quitar el último perfil retira el agente. Antes de mover o borrar la aplicación desactiva la automatización y, si procede, el inicio de la interfaz al iniciar sesión.
+
+## Privacidad
+
+Los perfiles se guardan en `~/Library/Application Support/DisplayKit/Profiles.plist`. Las preferencias locales también pueden contener EDID importados y confirmados. Usa **Olvidar perfil importado** para retirarlos. No publiques estos archivos ni vuelques los datos de identificación del monitor en incidencias. Ninguna compilación necesita incluir un EDID personal.
+
+## Roadmap
+
+Estos hitos son propuestas. El alcance y el orden pueden cambiar a medida que probemos más monitores y adaptadores.
+
+| Versión | Trabajo previsto |
+| --- | --- |
+| 0.6 | Control desde Terminal, salida JSON, importación y exportación de perfiles y diagnóstico de automatizaciones. |
+| 0.7 | Restaurar posiciones y pantalla principal al reconectar. Ofrecer modos HiDPI comunes cuando sean compatibles. |
+| 0.8 | Investigar DDC/CI para controlar el brillo físico, el volumen y la entrada de monitores compatibles. |
+| 0.9 | Ampliar las pruebas de hardware, mejorar la recuperación y revisar el rendimiento. |
+| 1.0 | Versión estable con compatibilidad documentada y procedimientos de recuperación probados. |
+
+## Obtener el código
+
+Clona el repositorio y entra en la carpeta del proyecto.
+
+```sh
+git clone https://github.com/antoniocab/DisplayKit.git
+cd DisplayKit
+```
+
+## Compilar
+
+Con las herramientas de línea de comandos de Xcode instaladas, ejecuta desde la raíz del proyecto
+
+```sh
+./build.sh
+open build/DisplayKit.app
+```
+
+Aparecerá un icono de monitor en la barra superior. Antes de registrar el disparador deja la app en su ubicación definitiva. Cierra la versión anterior antes de abrir una compilación nueva.
 
 ## Pruebas y distribución
 
