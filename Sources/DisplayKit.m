@@ -3,6 +3,7 @@
 #import "Virtual.h"
 #import "Preview.h"
 typedef void (^Action)(void);
+#import "Paper.h"
 @class DKPanel;
 @interface Controller:NSObject<NSMenuDelegate>
 @property(strong) NSStatusItem *item;
@@ -10,6 +11,7 @@ typedef void (^Action)(void);
 @property(strong) NSMutableSet *known;
 @property(strong) Preview *preview;
 @property(strong) DKPanel *panel;
+@property(strong) DKPaper *paper;
 @property(strong) NSMutableSet *edidErrors;
 -(void)run:(NSMenuItem *)item;
 -(void)saveTarget:(Display)d;
@@ -98,6 +100,18 @@ static BOOL confirmedProfile(Display d,NSData *data,NSDictionary *saved){
   [NSWorkspace.sharedWorkspace.notificationCenter addObserver:self selector:@selector(wake:) name:n object:nil];
  InstallApplicationEventHandler(hotkey,1,((EventTypeSpec[]){{kEventClassKeyboard,kEventHotKeyPressed}}),NULL,NULL);
  [self registerKeys];
+ self.paper=[DKPaper new];
+ __weak Controller *weak=self;
+ self.paper.changed=^{
+  for(NSWindow *w in weak.shades.allValues){
+   if(weak.paper.paused)[w orderOut:nil];else if(!w.visible)[w orderFrontRegardless];
+  }
+  weak.item.button.image=[NSImage imageWithSystemSymbolName:weak.paper.paused?@"pause.circle":@"display" accessibilityDescription:@"DisplayKit"];
+  if(weak.panel.popover.shown)[weak.panel reload];
+ };
+ for(NSString *name in @[NSSystemClockDidChangeNotification,NSSystemTimeZoneDidChangeNotification])
+  [NSNotificationCenter.defaultCenter addObserver:self.paper selector:@selector(refresh:) name:name object:nil];
+ [self.paper reconcile];
  if((jobEnabled()||legacyJobEnabled())&&rules().count){
   NSString *error=configureJob(YES);
   if(error)notice(error);
@@ -118,6 +132,8 @@ static BOOL confirmedProfile(Display d,NSData *data,NSDictionary *saved){
 }
 -(void)wake:(NSNotification *)n{[self.known removeAllObjects];[self refresh:nil];}
 -(void)refresh:(NSNotification *)n{
+ // Remove displaced overlays before macOS can leave them on a remaining display.
+ if(n)[self.paper reconcile];
  [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(sync) object:nil];
  [self performSelector:@selector(sync) withObject:nil afterDelay:2];
 }
@@ -142,7 +158,7 @@ static BOOL confirmedProfile(Display d,NSData *data,NSDictionary *saved){
    }
   }
  }
- if(self.panel.popover.shown)[self.panel reload];
+ [self.paper refresh:nil];
  if(self.panel.settingsPanel.preferences.visible)[self.panel.settingsPanel reload];
  [self.known intersectSet:connected];
  for(NSString *k in self.awake.allKeys)
@@ -324,12 +340,11 @@ static BOOL confirmedProfile(Display d,NSData *data,NSDictionary *saved){
  NSString *k=key(d);[self.shades[k] orderOut:nil];[self.shades removeObjectForKey:k];
  if(!alpha)return;
  for(NSScreen *s in NSScreen.screens)if([s.deviceDescription[@"NSScreenNumber"] unsignedIntValue]==d){
-  NSWindow *window=[[NSWindow alloc]initWithContentRect:s.frame styleMask:NSWindowStyleMaskBorderless backing:NSBackingStoreBuffered defer:NO];
-  window.ignoresMouseEvents=YES;window.opaque=NO;window.hasShadow=NO;
+  NSWindow *window=visualWindow(s);
   window.backgroundColor=warm?[NSColor colorWithRed:1 green:.42 blue:.05 alpha:1]:NSColor.blackColor;
-  window.alphaValue=alpha;window.level=NSStatusWindowLevel-1;
-  window.collectionBehavior=NSWindowCollectionBehaviorCanJoinAllSpaces|NSWindowCollectionBehaviorFullScreenAuxiliary|NSWindowCollectionBehaviorIgnoresCycle;
-  [window orderFrontRegardless];self.shades[k]=window;
+  window.alphaValue=alpha;
+  if(!self.paper.paused)[window orderFrontRegardless];
+  self.shades[k]=window;
  }
 }
 -(void)displayMenu:(NSMenu *)m display:(Display)d{
@@ -420,7 +435,7 @@ static BOOL confirmedProfile(Display d,NSData *data,NSDictionary *saved){
 -(void)menuNeedsUpdate:(NSMenu *)menu{
  [menu removeAllItems];
  if(self.pending){button(menu,L(@"Waiting for confirmation…"),nil);return;}
- button(menu,@"DisplayKit   /   0.4.2 beta",nil);
+ button(menu,@"DisplayKit   /   0.5.0 beta",nil);
  for(NSNumber *num in screens()){
   Display d=num.unsignedIntValue;
   [self displayMenu:section(menu,fmt(@"%@  ·  %u",nameOf(d),d)) display:d];
@@ -528,6 +543,7 @@ static BOOL confirmedProfile(Display d,NSData *data,NSDictionary *saved){
 static OSStatus hotkey(EventHandlerCallRef handler,EventRef event,void *context){
  EventHotKeyID k;
  if(GetEventParameter(event,kEventParamDirectObject,typeEventHotKeyID,NULL,sizeof(k),NULL,&k)||k.signature!='DKIT')return eventNotHandledErr;
+ if(k.id==4){[controller.paper toggle];return noErr;}
  [controller loadSlot:k.id];return noErr;
 }
 int main(int argc,char **argv){@autoreleasepool{

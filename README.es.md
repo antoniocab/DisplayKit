@@ -1,6 +1,6 @@
 <p align="center"><img src="Resources/DisplayKit.png" width="104" alt="Icono de DisplayKit"></p>
 
-# DisplayKit · 0.4.2 beta
+# DisplayKit · 0.5.0 beta
 
 [![macOS](https://github.com/antoniocab/DisplayKit/actions/workflows/macOS.yml/badge.svg)](https://github.com/antoniocab/DisplayKit/actions/workflows/macOS.yml) [![MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
@@ -11,6 +11,14 @@ DisplayKit usa el primer idioma compatible de macOS. En **Idioma** puedes elegir
 Utilidad de barra de menús para macOS. Guarda un EDID y un modo de vídeo por monitor externo y vuelve a aplicarlos al iniciar sesión o conectar una pantalla. El proceso de ajuste termina al finalizar y macOS espera la siguiente conexión.
 
 **Experimental.** Pensada para Apple Silicon. El proyecto compila para macOS 15 o posterior. El EDID virtual y las pantallas virtuales usan API privadas que pueden cambiar. La app se firma localmente y no está notarizada.
+
+## Modo Papel
+
+Elige una pantalla en la barra de menús, abre **Modo Papel** y selecciona Papel, Color, Atardecer, Ámbar, Brasa o Rojo. Ajusta la calidez, la atenuación, la textura de algodón, la escala de grises y el acabado mate de cada modo. Pulsa **Restablecer este ajuste** para recuperar los valores iniciales o **Desactivado** para quitar el efecto y el horario de esa pantalla.
+
+- El **Horario diario** permite elegir cuatro franjas. Ordena las horas de menor a mayor. Al seleccionar un modo manualmente se desactiva el horario.
+- Pulsa **⌃⌥⌘Esc** para pausar los efectos en todas las pantallas y vuelve a pulsarlo para reanudarlos. Puedes cambiar o desactivar el atajo. Al salir se quitan los efectos y se detiene el horario. Al abrir la app se recuperan tus ajustes.
+- Cada pantalla debe poder identificarse de forma inequívoca y estar fuera de un grupo de duplicación. Los filtros experimentales usan API privadas de QuartzCore. Si no están disponibles, DisplayKit ofrece un tinte básico sin escala de grises. El modo Papel no captura la pantalla ni modifica el EDID, los perfiles ICC o el modo de vídeo.
 
 ## Obtener el código
 

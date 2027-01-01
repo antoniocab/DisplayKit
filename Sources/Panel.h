@@ -343,6 +343,7 @@ static NSImage *displayArt(CGFloat aspect,BOOL laptop,BOOL virtualDisplay){
  for(NSNumber *n in screens())if(n.unsignedIntValue==self.selected||[prefs boolForKey:@"syncShade"])
   [controller shade:n.unsignedIntValue opacity:slider.doubleValue warm:NO];
 }
+#import "PaperPanel.h"
 -(void)brightness{
  NSWindow *shade=controller.shades[self.displayKey];
  NSSlider *slider=[NSSlider sliderWithValue:shade.alphaValue minValue:0 maxValue:.6 target:self action:@selector(dim:)];
@@ -428,7 +429,7 @@ static NSImage *displayArt(CGFloat aspect,BOOL laptop,BOOL virtualDisplay){
  NSMenu *display=d?[root itemWithTitle:fmt(@"%@  ·  %u",nameOf(d),d)].submenu:nil;
  NSMenu *automation=[root itemWithTitle:L(@"Apply and Quit")].submenu;
  NSMenu *layouts=[root itemWithTitle:L(@"Desktop Profiles")].submenu;
- NSDictionary *groups=@{L(@"Display Options"):display?:[NSMenu new],
+ NSDictionary *groups=@{L(@"Paper Mode"):root,L(@"Display Options"):display?:[NSMenu new],
   L(@"Displays"):root,L(@"Automation"):automation?:[NSMenu new],L(@"Keyboard Shortcuts"):layouts?:[NSMenu new],
   L(@"General"):root,L(@"More Options"):root};
  NSMenu *page=root;
@@ -439,6 +440,7 @@ static NSImage *displayArt(CGFloat aspect,BOOL laptop,BOOL virtualDisplay){
   page=next;
  }
  if(!page){[self.path removeAllObjects];page=root;}
+ CGFloat oldOffset=[self.path.lastObject isEqual:L(@"Paper Mode")]&&[self.canvas.identifier isEqual:@"paper"]?self.scroll.contentView.bounds.origin.y:0;
  self.canvas=[[DKCanvas alloc]initWithFrame:NSMakeRect(0,0,368,500)];
  self.scroll.documentView=self.canvas;
  NSString *title=self.path.lastObject;
@@ -451,7 +453,7 @@ static NSImage *displayArt(CGFloat aspect,BOOL laptop,BOOL virtualDisplay){
   [self navigate:L(@"Keyboard Shortcuts") symbol:@"keyboard"];
   [self line];
   [self row:L(@"About DisplayKit") symbol:@"info.circle" next:NO action:^{[weak execute:[root itemWithTitle:L(@"About DisplayKit")]];}];
-  [self note:@"DisplayKit 0.4.2 beta · © antoniocab · MIT"];
+  [self note:@"DisplayKit 0.5.0 beta · © antoniocab · MIT"];
   [self row:@"GitHub" symbol:@"link" next:NO action:^{[NSWorkspace.sharedWorkspace openURL:[NSURL URLWithString:@"https://github.com/antoniocab/DisplayKit"]];}];
   [self row:L(@"Report an Issue") symbol:@"ladybug" next:NO action:^{[NSWorkspace.sharedWorkspace openURL:[NSURL URLWithString:@"https://github.com/antoniocab/DisplayKit/issues/new/choose"]];}];
   [self line];
@@ -468,6 +470,7 @@ static NSImage *displayArt(CGFloat aspect,BOOL laptop,BOOL virtualDisplay){
   [self navigate:L(@"Virtual HiDPI Displays") symbol:@"rectangle.on.rectangle"];
   if([display itemWithTitle:@"EDID"])[self navigate:@"EDID" symbol:@"cpu"];
   if(display){
+   [self navigate:L(@"Paper Mode") symbol:@"book"];
    [self navigate:L(@"Software Dimming and Tint") symbol:@"sun.max"];
    [self navigate:L(@"Picture in Picture") symbol:@"pip"];
    [self navigate:L(@"Display Options") symbol:@"display"];
@@ -483,6 +486,8 @@ static NSImage *displayArt(CGFloat aspect,BOOL laptop,BOOL virtualDisplay){
   }];
   primary.primary=YES;primary.accessibilityLabel=primary.title;
   primary.font=[NSFont boldSystemFontOfSize:15];self.y+=44;
+ }else if([title isEqual:L(@"Paper Mode")]){
+  self.canvas.identifier=@"paper";[self paperPage];
  }else if([title isEqual:L(@"General")]){
   if([root itemWithTitle:L(@"Open at Login")]){
    NSMenuItem *item=[root itemWithTitle:L(@"Open at Login")];
@@ -516,7 +521,7 @@ static NSImage *displayArt(CGFloat aspect,BOOL laptop,BOOL virtualDisplay){
   [self.preferences setContentSize:size];
   if(self.preferences.visible)[self.preferences setFrameTopLeftPoint:top];
  }else self.popover.contentSize=size;
- [self.canvas scrollPoint:NSZeroPoint];
+ [self.canvas scrollPoint:NSMakePoint(0,MIN(oldOffset,MAX(0,self.y+14-height)))];
  if(!NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceMotion&&self.view.window.visible){
   self.canvas.alphaValue=.65;
   [NSAnimationContext runAnimationGroup:^(NSAnimationContext *ctx){ctx.duration=.12;self.canvas.animator.alphaValue=1;} completionHandler:nil];

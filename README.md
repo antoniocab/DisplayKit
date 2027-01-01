@@ -1,6 +1,6 @@
 <p align="center"><img src="Resources/DisplayKit.png" width="104" alt="DisplayKit icon"></p>
 
-# DisplayKit · 0.4.2 beta
+# DisplayKit · 0.5.0 beta
 
 [![macOS](https://github.com/antoniocab/DisplayKit/actions/workflows/macOS.yml/badge.svg)](https://github.com/antoniocab/DisplayKit/actions/workflows/macOS.yml) [![MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
@@ -9,6 +9,14 @@
 DisplayKit is a macOS menu bar utility that remembers a custom EDID and video mode for each external display. It can apply those settings at login and when a display connects. The helper exits after checking your displays. macOS listens for the next connection.
 
 **Experimental.** Designed for Apple silicon and built for macOS 15 or later. EDID overrides and virtual displays rely on private APIs that may change. Local builds are ad hoc signed and are not notarized.
+
+## Paper Mode
+
+Choose a display in the menu bar, open **Paper Mode** and select Paper, Color, Sunset, Amber, Ember or Red. Adjust warmth, dimming, cotton texture, grayscale and matte finish for each preset. Use **Reset Preset** to undo your adjustments or **Off** to disable the effect and schedule for that display.
+
+- **Daily Schedule** switches between four time slots. Set the times in ascending order. Selecting a preset manually disables the schedule.
+- Press **⌃⌥⌘Esc** to pause the effects across displays and press again to resume. You can change or disable this shortcut. Quitting removes the effects and stops the schedule. Reopening the app restores your saved choices.
+- Displays must be uniquely identifiable and outside a mirror set. The experimental filters use private QuartzCore APIs. If unavailable, DisplayKit offers basic tinting without grayscale. Paper Mode does not capture your screen or modify EDID, ICC profiles or video modes.
 
 ## Get the source
 
